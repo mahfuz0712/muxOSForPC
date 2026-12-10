@@ -1,0 +1,21 @@
+#!/bin/sh
+# Runs in the ISO tree (cwd = binary root). Brand the live GRUB menu and make it boot by itself.
+set -e
+echo "muxOS hook: GRUB files in ISO tree:"; find boot/grub -maxdepth 2 -type f 2>/dev/null | head -30 || true
+
+for f in boot/grub/*.cfg boot/grub/live-theme/theme.txt isolinux/*.cfg; do
+    [ -f "$f" ] || continue
+    sed -i \
+        -e 's/Debian GNU\/Linux [0-9.]* (trixie)/muxOS 0.1 (based on Debian 13 trixie)/g' \
+        -e 's/Live system (amd64)/muxOS Live (amd64)/g' \
+        -e 's/Live system (amd64 fail-safe mode)/muxOS Live (fail-safe mode)/g' \
+        -e 's/^\(\s*set\s\+timeout\)=.*/\1=5/' "$f"
+done
+
+# Make sure there is a timeout and the first entry is default.
+if [ -f boot/grub/config.cfg ]; then
+    grep -q '^set timeout=' boot/grub/config.cfg || printf '\nset timeout=5\nset default=0\n' >> boot/grub/config.cfg
+else
+    printf 'set timeout=5\nset default=0\n' > boot/grub/config.cfg
+fi
+grep -n "timeout" boot/grub/*.cfg || true
