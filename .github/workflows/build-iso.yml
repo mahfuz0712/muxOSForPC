@@ -32,3 +32,23 @@ jobs:
             out/*.sha256
           if-no-files-found: error
           retention-days: 14
+
+  boot-test:
+    needs: iso
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: muxos-iso
+          path: iso
+      - name: Install QEMU + OVMF
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf imagemagick socat
+      - name: Boot ISO and take screenshots
+        run: scripts/boot-test.sh iso/*.iso out-boot
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-screenshots
+          path: out-boot
+          retention-days: 14
