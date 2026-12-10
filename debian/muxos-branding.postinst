@@ -7,7 +7,4 @@ if [ "$1" = configure ]; then
     install -m 644 "$S/issue" /etc/issue
     install -m 644 "$S/lsb-release" /etc/lsb-release
 fi
-if [ "$1" = configure ] && command -v plymouth-set-default-theme >/dev/null 2>&1; then
-    plymouth-set-default-theme muxos || true
-fi
 #DEBHELPER#

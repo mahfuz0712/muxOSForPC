@@ -18,7 +18,7 @@ Official emblem: neon cyan glass "M" inside a segmented circular HUD ring, no te
 | Panel launcher button | `MuxLogo` QML component (embedded 64/128/256 px bitmaps) | written, not built |
 | Login screen (greeter) | `MuxLogo` overlay above the active theme | written, not built |
 | Settings → About, Installer welcome | `MuxLogo` | written, not built |
-| Boot splash | Plymouth theme `muxos` (logo + progress bar) | written, not tested |
+| Boot splash | Plymouth theme `muxos` (logo + progress bar); activated by the ISO hook, on plain Debian run `sudo plymouth-set-default-theme -R muxos` | written, not tested |
 | GRUB menu of installed system | GRUB theme `muxos`, set by `/etc/default/grub.d/10-muxos.cfg` | written, not tested |
 | OS icon | `hicolor/<size>/apps/muxos.png`, `/usr/share/pixmaps/muxos.png`, `LOGO=muxos` in os-release | written, not tested |
 | **Lock screen** | **intentionally none** — the lock screen is pure black | by design |
