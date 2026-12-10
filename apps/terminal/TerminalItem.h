@@ -9,8 +9,7 @@
 #include <memory>
 #include <vector>
 
-struct VTerm;
-struct VTermScreen;
+#include <vterm.h>
 
 /// A terminal emulator view: forkpty() + libvterm, painted with QPainter.
 class TerminalItem : public QQuickPaintedItem
@@ -74,7 +73,7 @@ private:
     void resizeTerminal();
     void readPty();
     Cell cellAt(int row, int col) const;
-    QColor toColor(const struct VTermColor &c, bool isFg) const;
+    QColor toColor(const VTermColor &c, bool isFg) const;
     QPoint cellFromPos(const QPointF &p) const;
     QString selectedText() const;
     void applyPalette();

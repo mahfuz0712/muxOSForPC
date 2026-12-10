@@ -352,7 +352,7 @@ void TerminalItem::keyPressEvent(QKeyEvent *e)
         vterm_keyboard_key(m_vt, key, vm);
     } else if (!e->text().isEmpty() && !e->text().at(0).isNull() && e->text().at(0).unicode() >= 0x20) {
         for (uint cp : e->text().toUcs4())
-            vterm_keyboard_unichar(m_vt, cp, vm & ~VTERM_MOD_SHIFT);
+            vterm_keyboard_unichar(m_vt, cp, VTermModifier(vm & ~VTERM_MOD_SHIFT));
     } else if ((mods & Qt::ControlModifier) && e->key() >= Qt::Key_A && e->key() <= Qt::Key_Z) {
         vterm_keyboard_unichar(m_vt, uint('a' + (e->key() - Qt::Key_A)), VTERM_MOD_CTRL);
     } else {

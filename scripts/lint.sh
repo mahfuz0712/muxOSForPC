@@ -1,7 +1,7 @@
 #!/bin/bash
 # Static checks that run without building: shell syntax + shellcheck (if installed), XML/JSON sanity.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 rc=0
 while IFS= read -r f; do
     bash -n "$f" || rc=1
