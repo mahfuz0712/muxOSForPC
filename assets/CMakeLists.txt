@@ -30,6 +30,6 @@ install(FILES ${_src}/folder.svg DESTINATION ${_dst}/places RENAME folder.svg)
 install(FILES ${_src}/home.svg   DESTINATION ${_dst}/places RENAME user-home.svg)
 install(FILES ${_src}/trash.svg  DESTINATION ${_dst}/places RENAME user-trash.svg)
 
-# Wallpapers (images live in assets/wallpapers; see docs/wallpapers.md).
-install(DIRECTORY wallpapers/ DESTINATION ${CMAKE_INSTALL_DATADIR}/mux/wallpapers
-        FILES_MATCHING PATTERN "*.svg" PATTERN "*.png" PATTERN "*.jpg" PATTERN "*.webp")
+# Wallpapers: only the optimized 1920x1080 files in assets/wallpapers (not originals/).
+file(GLOB MUX_WALLPAPERS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/wallpapers/*.png)
+install(FILES ${MUX_WALLPAPERS} DESTINATION ${CMAKE_INSTALL_DATADIR}/mux/wallpapers)

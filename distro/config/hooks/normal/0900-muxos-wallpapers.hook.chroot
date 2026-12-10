@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+# The apt pin (includes.chroot_before_packages) kept Debian's wallpaper collection (desktop-base)
+# out of the image. Report if it got in anyway, then drop the pin so users can still `apt install` it.
+if dpkg -s desktop-base >/dev/null 2>&1; then
+    echo "WARNING: desktop-base (Debian wallpapers) is installed in the image; something depends on it." >&2
+fi
+test -f /usr/share/mux/wallpapers/muxos-milky-way.png || { echo "ERROR: default muxOS wallpaper missing" >&2; exit 1; }
+rm -f /etc/apt/preferences.d/muxos-no-debian-wallpapers.pref

@@ -73,7 +73,7 @@ QStringList Config::dataDirs() const { return Mux::dataDirs(); }
 QString Config::wallpaper() const
 {
     return value(QStringLiteral("appearance"), QStringLiteral("wallpaper"),
-                 QStringLiteral("/usr/share/mux/wallpapers/mux-default.svg")).toString();
+                 QStringLiteral("/usr/share/mux/wallpapers/muxos-milky-way.png")).toString();
 }
 void Config::setWallpaper(const QString &p) { setValue(QStringLiteral("appearance"), QStringLiteral("wallpaper"), p); }
 
