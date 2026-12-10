@@ -1,0 +1,6 @@
+muxos (0.1.0) trixie; urgency=low
+
+  * Initial scaffold: MUX desktop (Qt Wayland compositor, greeter, lock screen),
+    core apps, installer, live-build ISO definition.
+
+ -- muxOS Maintainers <noreply@users.noreply.github.com>  Wed, 09 Dec 2026 12:00:00 +0000

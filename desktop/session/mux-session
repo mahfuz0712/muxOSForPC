@@ -1,0 +1,41 @@
+#!/bin/sh
+# muxOS session launcher. Started by greetd (or any display manager) after login.
+# Starts the MUX compositor/shell on KMS, or nested when a display server is already running.
+
+export XDG_SESSION_TYPE=wayland
+export XDG_SESSION_DESKTOP=MUX
+export XDG_CURRENT_DESKTOP=MUX
+export QT_QUICK_CONTROLS_STYLE=Basic
+
+if [ -z "$XDG_RUNTIME_DIR" ]; then
+    XDG_RUNTIME_DIR="/run/user/$(id -u)"
+    export XDG_RUNTIME_DIR
+fi
+
+if [ -n "$WAYLAND_DISPLAY" ] || [ -n "$DISPLAY" ]; then
+    # Development: run inside another desktop.
+    export MUX_NESTED=1
+    [ -n "$WAYLAND_DISPLAY" ] && export QT_QPA_PLATFORM=wayland || export QT_QPA_PLATFORM=xcb
+else
+    # Real session: render straight to the GPU through KMS/DRM.
+    export QT_QPA_PLATFORM=eglfs
+    export QT_QPA_EGLFS_INTEGRATION=eglfs_kms
+    export QT_QPA_EGLFS_KMS_ATOMIC=1
+    export QT_QPA_EGLFS_ALWAYS_SET_MODE=1
+fi
+
+# Per-user directories (Documents, Downloads, ...)
+command -v xdg-user-dirs-update >/dev/null 2>&1 && xdg-user-dirs-update
+
+# Make the compositor's socket known to systemd user services / D-Bus activated apps.
+(
+    sleep 3
+    command -v dbus-update-activation-environment >/dev/null 2>&1 &&
+        dbus-update-activation-environment --systemd \
+            XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP WAYLAND_DISPLAY=mux-wayland-0
+) &
+
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
+    exec dbus-run-session -- muxwm "$@"
+fi
+exec muxwm "$@"

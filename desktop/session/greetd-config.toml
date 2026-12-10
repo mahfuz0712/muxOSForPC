@@ -1,0 +1,10 @@
+# Example /etc/greetd/config.toml for a muxOS installation.
+# muxOS images already ship this; copy it manually when adding MUX to a plain Debian system.
+
+[terminal]
+vt = 1
+
+[default_session]
+# cage is a minimal single-window Wayland compositor that hosts the greeter.
+command = "env QT_QPA_PLATFORM=wayland cage -s -- mux-greeter"
+user = "_greetd"

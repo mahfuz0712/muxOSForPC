@@ -1,0 +1,160 @@
+#!/bin/bash
+# mux-install-helper — root helper that installs muxOS from a live session onto a disk.
+#
+# Usage:  mux-install-helper [--dry-run] --config <file.json>
+#
+# Config (JSON): { "disk": "/dev/sdX", "confirmErase": "/dev/sdX", "hostname": "...",
+#                  "username": "...", "fullname": "...", "password": "...",
+#                  "timezone": "Asia/Dhaka", "locale": "en_US.UTF-8", "keyboard": "us" }
+#
+# v0.1 scope: erase a whole disk, GPT, UEFI only. Nothing else is supported yet.
+# Progress lines on stdout:  PROGRESS <0-100> <message>     Errors:  ERROR <message>
+set -euo pipefail
+
+DRY=0
+CONFIG=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dry-run) DRY=1 ;;
+        --config) CONFIG="${2:-}"; shift ;;
+        *) echo "ERROR unknown argument: $1"; exit 2 ;;
+    esac
+    shift
+done
+
+progress() { echo "PROGRESS $1 $2"; }
+fail() { echo "ERROR $*"; exit 1; }
+run() {
+    if [ "$DRY" = 1 ]; then echo "DRYRUN $*"; else "$@"; fi
+}
+
+[ -n "$CONFIG" ] && [ -r "$CONFIG" ] || fail "config file missing or unreadable"
+command -v jq >/dev/null || fail "jq is required"
+if [ "$DRY" = 0 ] && [ "$(id -u)" -ne 0 ]; then fail "must run as root"; fi
+
+cfg() { jq -er ".$1" "$CONFIG"; }
+DISK=$(cfg disk)
+CONFIRM=$(cfg confirmErase)
+HOSTNAME_=$(cfg hostname)
+USERNAME=$(cfg username)
+FULLNAME=$(cfg fullname)
+PASSWORD=$(cfg password)
+TZ_=$(cfg timezone)
+LOCALE=$(cfg locale)
+KEYMAP=$(cfg keyboard)
+
+# ---- safety gates ------------------------------------------------------------------------------
+[[ "$DISK" =~ ^/dev/(sd[a-z]+|vd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+)$ ]] || fail "refusing disk path: $DISK"
+[ "$DISK" = "$CONFIRM" ] || fail "confirmation does not match target disk"
+[[ "$USERNAME" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || fail "invalid username"
+[[ "$HOSTNAME_" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,62}$ ]] || fail "invalid hostname"
+[[ "$TZ_" =~ ^[A-Za-z0-9_/+-]+$ ]] || fail "invalid timezone"
+[[ "$LOCALE" =~ ^[A-Za-z0-9_.@-]+$ ]] || fail "invalid locale"
+[[ "$KEYMAP" =~ ^[A-Za-z0-9_-]+$ ]] || fail "invalid keyboard layout"
+[ -d /sys/firmware/efi ] || { [ "$DRY" = 1 ] || fail "UEFI boot required (legacy BIOS install is not supported yet)"; }
+
+if [ "$DRY" = 0 ]; then
+    [ -b "$DISK" ] || fail "$DISK is not a block device"
+    LIVE_SRC=$(findmnt -n -o SOURCE /run/live/medium 2>/dev/null || true)
+    if [ -n "$LIVE_SRC" ]; then
+        LIVE_DISK="/dev/$(lsblk -no PKNAME "$LIVE_SRC" 2>/dev/null | head -n1)"
+        [ "$LIVE_DISK" != "$DISK" ] || fail "refusing to erase the live medium"
+    fi
+    if lsblk -no MOUNTPOINTS "$DISK" | grep -q .; then fail "$DISK has mounted partitions"; fi
+    SQUASH=/run/live/medium/live/filesystem.squashfs
+    [ -r "$SQUASH" ] || fail "live image not found at $SQUASH"
+fi
+
+part() { # part <n> -> partition node name
+    if [[ "$DISK" =~ [0-9]$ ]]; then echo "${DISK}p$1"; else echo "${DISK}$1"; fi
+}
+ESP=$(part 1)
+ROOT=$(part 2)
+TARGET=/mnt/muxos-target
+
+# ---- partition + format ------------------------------------------------------------------------
+progress 3 "Partitioning $DISK"
+run parted -s "$DISK" mklabel gpt
+run parted -s "$DISK" mkpart MUXOS-ESP fat32 1MiB 513MiB
+run parted -s "$DISK" set 1 esp on
+run parted -s "$DISK" mkpart MUXOS-ROOT ext4 513MiB 100%
+run partprobe "$DISK"
+run udevadm settle
+
+progress 8 "Formatting"
+run mkfs.vfat -F32 -n MUXOS-ESP "$ESP"
+run mkfs.ext4 -F -L muxos-root "$ROOT"
+
+progress 12 "Mounting target"
+run mkdir -p "$TARGET"
+run mount "$ROOT" "$TARGET"
+run mkdir -p "$TARGET/boot/efi"
+run mount "$ESP" "$TARGET/boot/efi"
+
+# ---- copy the system ---------------------------------------------------------------------------
+progress 15 "Copying system files (this takes a while)"
+if [ "$DRY" = 1 ]; then
+    echo "DRYRUN unsquashfs -f -d $TARGET /run/live/medium/live/filesystem.squashfs"
+else
+    unsquashfs -f -d "$TARGET" "$SQUASH" >/dev/null
+fi
+progress 60 "System files copied"
+
+# ---- configure ---------------------------------------------------------------------------------
+progress 62 "Configuring system"
+run mkdir -p "$TARGET"/{dev,proc,sys,run}
+for m in dev proc sys run; do run mount --bind "/$m" "$TARGET/$m"; done
+run mount --bind /sys/firmware/efi/efivars "$TARGET/sys/firmware/efi/efivars" 2>/dev/null || true
+
+ROOT_UUID=$( [ "$DRY" = 1 ] && echo DRY-ROOT || blkid -s UUID -o value "$ROOT" )
+ESP_UUID=$( [ "$DRY" = 1 ] && echo DRY-ESP || blkid -s UUID -o value "$ESP" )
+
+if [ "$DRY" = 1 ]; then
+    echo "DRYRUN write fstab/hostname/locale/timezone/keyboard, create user $USERNAME"
+else
+    cat > "$TARGET/etc/fstab" <<FSTAB
+UUID=$ROOT_UUID / ext4 defaults,noatime 0 1
+UUID=$ESP_UUID /boot/efi vfat umask=0077 0 2
+FSTAB
+    echo "$HOSTNAME_" > "$TARGET/etc/hostname"
+    sed -i "s/^127\.0\.1\.1.*//" "$TARGET/etc/hosts"
+    echo "127.0.1.1 $HOSTNAME_" >> "$TARGET/etc/hosts"
+    echo "$TZ_" > "$TARGET/etc/timezone"
+    ln -sf "/usr/share/zoneinfo/$TZ_" "$TARGET/etc/localtime"
+    sed -i "s/^# *\(${LOCALE//./\\.} .*\)/\1/" "$TARGET/etc/locale.gen" 2>/dev/null || true
+    echo "LANG=$LOCALE" > "$TARGET/etc/default/locale"
+    sed -i "s/^XKBLAYOUT=.*/XKBLAYOUT=\"$KEYMAP\"/" "$TARGET/etc/default/keyboard" 2>/dev/null || true
+
+    chroot "$TARGET" /usr/sbin/locale-gen >/dev/null 2>&1 || true
+    chroot "$TARGET" useradd -m -s /bin/bash -c "$FULLNAME" \
+        -G sudo,audio,video,render,input,plugdev,netdev,cdrom "$USERNAME"
+    printf '%s:%s\n' "$USERNAME" "$PASSWORD" | chroot "$TARGET" chpasswd
+fi
+
+progress 70 "Removing live-session packages"
+# Installed systems must not auto-login the live user or keep live-boot hooks.
+run chroot "$TARGET" apt-get -y purge live-boot live-boot-initramfs-tools live-config live-config-systemd || true
+if [ "$DRY" = 1 ]; then
+    echo "DRYRUN restore /etc/greetd/config.toml without initial_session"
+else
+    install -D -m 644 "$TARGET/usr/share/mux/session/greetd-config.toml" "$TARGET/etc/greetd/config.toml" 2>/dev/null || true
+    rm -f "$TARGET/etc/polkit-1/rules.d/49-muxos-live.rules"
+fi
+
+progress 78 "Generating initramfs"
+run chroot "$TARGET" update-initramfs -u -k all
+
+progress 86 "Installing bootloader"
+run chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=MUXOS --recheck
+# Fallback path so firmware that forgets NVRAM entries still boots.
+run chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck
+run chroot "$TARGET" update-grub
+
+progress 96 "Cleaning up"
+for m in run sys/firmware/efi/efivars sys proc dev; do run umount -l "$TARGET/$m" 2>/dev/null || true; done
+run umount "$TARGET/boot/efi"
+run umount "$TARGET"
+run sync
+
+progress 100 "Done"
+echo "DONE"

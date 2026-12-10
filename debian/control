@@ -1,0 +1,66 @@
+Source: muxos
+Section: x11
+Priority: optional
+Maintainer: muxOS Maintainers <noreply@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+ cmake (>= 3.21),
+ ninja-build,
+ pkg-config,
+ qt6-base-dev,
+ qt6-declarative-dev,
+ qt6-declarative-dev-tools,
+ qt6-wayland-dev,
+ qt6-wayland-dev-tools,
+ libqt6waylandcompositor6,
+ libvterm-dev,
+ libpam0g-dev,
+ libgl-dev,
+ libegl-dev
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/mahfuz0712/muxOSForPC
+
+Package: mux-desktop
+Architecture: amd64
+Depends: ${shlibs:Depends}, ${misc:Depends},
+ qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts,
+ qml6-module-qtquick-window, qml6-module-qtquick-shapes, qml6-module-qtquick-templates,
+ qml6-module-qt-labs-folderlistmodel, qml6-module-qtqml-workerscript,
+ qml6-module-qtwayland-compositor,
+ libqt6waylandeglclienthwintegration6, qt6-wayland,
+ greetd, cage, pipewire, wireplumber, dbus-user-session, xdg-user-dirs, policykit-1,
+ fonts-roboto, fonts-jetbrains-mono, libpam-modules
+Recommends: network-manager, mux-apps
+Description: MUX desktop environment for muxOS
+ Qt Wayland compositor with integrated shell (panel, dock, launcher), greetd
+ greeter and a theme-able lock screen, in the MUX design language.
+ .
+ muxOS is based on Debian; this package works on a plain Debian system too.
+
+Package: mux-apps
+Architecture: amd64
+Depends: ${shlibs:Depends}, ${misc:Depends}, mux-desktop (= ${binary:Version})
+Description: MUX core applications
+ Files, Terminal, Notepad, Calculator and Settings written for the MUX desktop.
+
+Package: mux-installer
+Architecture: amd64
+Depends: ${shlibs:Depends}, ${misc:Depends}, mux-desktop (= ${binary:Version}),
+ jq, parted, dosfstools, e2fsprogs, squashfs-tools, util-linux, udev, policykit-1,
+ grub-efi-amd64, efibootmgr
+Description: Graphical installer for muxOS
+ Installs the live system onto a disk (v0.1: erase-disk, UEFI only).
+
+Package: muxos-branding
+Architecture: all
+Depends: ${misc:Depends}
+Description: muxOS identity files (os-release, issue, GRUB name)
+ Diverts Debian's /usr/lib/os-release, /etc/issue and /etc/lsb-release so the
+ system identifies as muxOS while keeping ID_LIKE=debian and DEBIAN_CODENAME.
+
+Package: muxos-desktop
+Architecture: all
+Depends: ${misc:Depends}, mux-desktop, mux-apps, muxos-branding
+Recommends: firefox-esr, network-manager
+Description: muxOS desktop (metapackage)
+ Installs the complete muxOS desktop experience on top of Debian.

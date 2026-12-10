@@ -1,0 +1,4 @@
+usr/bin/mux-installer
+usr/bin/mux-install-helper
+usr/share/applications/mux-installer.desktop
+usr/share/polkit-1/actions/org.muxos.installer.policy

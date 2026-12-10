@@ -1,0 +1,11 @@
+PRETTY_NAME="muxOS 0.1 (based on Debian GNU/Linux 13 trixie)"
+NAME="muxOS"
+VERSION_ID="0.1"
+VERSION="0.1 (based on Debian 13 trixie)"
+VERSION_CODENAME=trixie
+ID=muxos
+ID_LIKE=debian
+HOME_URL="https://github.com/mahfuz0712/muxOSForPC"
+SUPPORT_URL="https://github.com/mahfuz0712/muxOSForPC/issues"
+BUG_REPORT_URL="https://github.com/mahfuz0712/muxOSForPC/issues"
+DEBIAN_CODENAME=trixie

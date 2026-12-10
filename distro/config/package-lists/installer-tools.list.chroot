@@ -1,0 +1,11 @@
+# Needed by mux-install-helper at install time
+jq
+parted
+dosfstools
+e2fsprogs
+squashfs-tools
+grub-efi-amd64
+grub-efi-amd64-bin
+grub-pc-bin
+efibootmgr
+os-prober

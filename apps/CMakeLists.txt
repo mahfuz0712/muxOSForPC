@@ -1,0 +1,5 @@
+add_subdirectory(calculator)
+add_subdirectory(notepad)
+add_subdirectory(files)
+add_subdirectory(terminal)
+add_subdirectory(settings)

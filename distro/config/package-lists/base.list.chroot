@@ -1,0 +1,17 @@
+# Debian base system extras
+sudo
+network-manager
+firmware-linux
+firmware-misc-nonfree
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+xdg-user-dirs
+dbus-user-session
+policykit-1
+pipewire
+pipewire-pulse
+wireplumber
+fonts-roboto
+fonts-jetbrains-mono
+firefox-esr

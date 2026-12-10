@@ -1,0 +1,10 @@
+usr/bin/mux-files
+usr/bin/mux-terminal
+usr/bin/mux-notepad
+usr/bin/mux-calculator
+usr/bin/mux-settings
+usr/share/applications/mux-files.desktop
+usr/share/applications/mux-terminal.desktop
+usr/share/applications/mux-notepad.desktop
+usr/share/applications/mux-calculator.desktop
+usr/share/applications/mux-settings.desktop

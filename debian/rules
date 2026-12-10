@@ -1,0 +1,16 @@
+#!/usr/bin/make -f
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+%:
+	dh $@ --buildsystem=cmake+ninja
+
+override_dh_auto_configure:
+	dh_auto_configure -- -DCMAKE_BUILD_TYPE=Release -DMUX_BUILD_TESTS=ON
+
+# Qt tests need a platform plugin; the offscreen one is always available.
+override_dh_auto_test:
+	QT_QPA_PLATFORM=offscreen dh_auto_test
+
+# Split the single install tree into the binary packages.
+override_dh_auto_install:
+	dh_auto_install --destdir=debian/tmp

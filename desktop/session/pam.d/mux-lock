@@ -1,0 +1,4 @@
+#%PAM-1.0
+# PAM service used by the MUX lock screen to verify the current user's password.
+@include common-auth
+@include common-account

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=MUX Desktop
+Comment=muxOS desktop environment (Wayland)
+Exec=/usr/bin/mux-session
+TryExec=/usr/bin/mux-session
+Type=Application
+DesktopNames=MUX

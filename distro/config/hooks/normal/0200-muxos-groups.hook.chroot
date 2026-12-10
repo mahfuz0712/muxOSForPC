@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+# eglfs needs DRM/input access for the session user (added to the live user by live-config
+# via live-config.user-default-groups; installed users get them from mux-install-helper).
+getent group render >/dev/null || groupadd -r render
+getent group input >/dev/null || groupadd -r input

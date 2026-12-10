@@ -1,0 +1,142 @@
+#include "InstallerBackend.h"
+
+#include <QDir>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QRegularExpression>
+#include <QTemporaryFile>
+
+InstallerBackend::InstallerBackend(QObject *parent)
+    : QObject(parent)
+{
+    m_proc.setProcessChannelMode(QProcess::MergedChannels);
+    connect(&m_proc, &QProcess::readyRead, this, &InstallerBackend::onOutput);
+    connect(&m_proc, &QProcess::stateChanged, this, [this] { emit runningChanged(); });
+    connect(&m_proc, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
+        if (m_proc.state() == QProcess::NotRunning && !m_done) {
+            m_done = true;
+            emit finished(false, tr("Could not start the installer helper."));
+        }
+    });
+    connect(&m_proc, &QProcess::finished, this, [this](int code, QProcess::ExitStatus) {
+        if (!m_cfgPath.isEmpty()) { QFile::remove(m_cfgPath); m_cfgPath.clear(); }
+        if (m_done) return;
+        m_done = true;
+        if (code == 0) {
+            m_progress = 100;
+            emit progressChanged();
+            emit finished(true, tr("muxOS is installed."));
+        } else {
+            emit finished(false, m_lastError.isEmpty() ? tr("Installation failed (exit code %1).").arg(code) : m_lastError);
+        }
+    });
+    refreshDisks();
+}
+
+bool InstallerBackend::uefi() const { return QDir(QStringLiteral("/sys/firmware/efi")).exists(); }
+
+void InstallerBackend::setDryRun(bool d)
+{
+    if (m_dry == d) return;
+    m_dry = d;
+    emit dryRunChanged();
+}
+
+void InstallerBackend::refreshDisks()
+{
+    m_disks.clear();
+    QProcess p;
+    p.start(QStringLiteral("lsblk"), { "-J", "-b", "-d", "-o", "NAME,SIZE,MODEL,TYPE,RM,TRAN" });
+    p.waitForFinished(5000);
+    const auto doc = QJsonDocument::fromJson(p.readAllStandardOutput());
+    for (const QJsonValue &v : doc.object().value("blockdevices").toArray()) {
+        const QJsonObject o = v.toObject();
+        if (o.value("type").toString() != "disk") continue;
+        const QString name = o.value("name").toString();
+        if (name.startsWith("loop") || name.startsWith("zram") || name.startsWith("sr") || name.startsWith("ram"))
+            continue;
+        const qint64 size = o.value("size").toVariant().toLongLong();
+        QVariantMap d;
+        d["path"] = "/dev/" + name;
+        d["model"] = o.value("model").toString().trimmed();
+        d["size"] = size;
+        d["sizeText"] = QStringLiteral("%1 GB").arg(double(size) / 1e9, 0, 'f', 1);
+        d["removable"] = o.value("rm").toVariant().toString() == "1" || o.value("rm").toBool();
+        m_disks << d;
+    }
+    emit disksChanged();
+}
+
+QString InstallerBackend::validateAccount(const QString &user, const QString &host, const QString &pw, const QString &pw2) const
+{
+    static const QRegularExpression userRe(QStringLiteral("^[a-z_][a-z0-9_-]{0,31}$"));
+    static const QRegularExpression hostRe(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9-]{0,62}$"));
+    if (!userRe.match(user).hasMatch())
+        return tr("User name: lowercase letters, digits, '-' and '_' only; must start with a letter.");
+    if (!hostRe.match(host).hasMatch())
+        return tr("Computer name: letters, digits and '-' only.");
+    if (pw.size() < 4)
+        return tr("Password is too short.");
+    if (pw != pw2)
+        return tr("Passwords do not match.");
+    return {};
+}
+
+void InstallerBackend::install(const QVariantMap &config)
+{
+    if (running()) return;
+    QJsonObject o = QJsonObject::fromVariantMap(config);
+    o["confirmErase"] = o.value("disk"); // the UI has already asked for explicit confirmation
+
+    QTemporaryFile f(QDir::tempPath() + "/mux-install-XXXXXX.json");
+    f.setAutoRemove(false);
+    if (!f.open()) {
+        emit finished(false, tr("Cannot write the installation config."));
+        return;
+    }
+    f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner); // contains the password
+    f.write(QJsonDocument(o).toJson());
+    m_cfgPath = f.fileName();
+    f.close();
+
+    m_progress = 0;
+    m_status = tr("Starting…");
+    m_lastError.clear();
+    m_done = false;
+    emit progressChanged();
+
+    QStringList args;
+    QString prog = QStringLiteral("pkexec");
+    if (m_dry) {
+        prog = QStringLiteral("mux-install-helper"); // dry-run needs no privileges
+        args << "--dry-run";
+    } else {
+        args << "/usr/bin/mux-install-helper";
+    }
+    args << "--config" << m_cfgPath;
+    m_proc.start(prog, args);
+}
+
+void InstallerBackend::onOutput()
+{
+    m_buf += m_proc.readAll();
+    int nl;
+    while ((nl = m_buf.indexOf('\n')) >= 0) {
+        const QString line = QString::fromUtf8(m_buf.left(nl)).trimmed();
+        m_buf.remove(0, nl + 1);
+        if (line.startsWith(QLatin1String("PROGRESS "))) {
+            const QStringList parts = line.mid(9).split(' ');
+            m_progress = parts.value(0).toInt();
+            m_status = parts.mid(1).join(' ');
+            emit progressChanged();
+        } else if (line.startsWith(QLatin1String("ERROR "))) {
+            m_lastError = line.mid(6);
+        }
+    }
+}
+
+void InstallerBackend::reboot()
+{
+    QProcess::startDetached(QStringLiteral("systemctl"), { "reboot" });
+}

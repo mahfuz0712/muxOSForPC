@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+# greetd must own the first VT; make sure no other display manager is enabled.
+systemctl disable gdm3 lightdm sddm 2>/dev/null || true
+systemctl enable greetd.service || true
+systemctl set-default graphical.target

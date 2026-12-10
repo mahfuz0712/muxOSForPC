@@ -1,0 +1,12 @@
+# Live session: log in as the live user automatically. The installer replaces this file with
+# the example in /usr/share/doc/mux-desktop/examples/greetd-config.toml.
+[terminal]
+vt = 1
+
+[initial_session]
+command = "mux-session"
+user = "muxos"
+
+[default_session]
+command = "env QT_QPA_PLATFORM=wayland cage -s -- mux-greeter"
+user = "_greetd"

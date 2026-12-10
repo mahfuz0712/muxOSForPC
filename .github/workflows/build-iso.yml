@@ -1,0 +1,34 @@
+name: Build ISO
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+      options: --privileged
+    steps:
+      - name: Tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates sudo live-build debootstrap squashfs-tools xorriso \
+            grub-efi-amd64-bin grub-pc-bin mtools dosfstools
+      - uses: actions/checkout@v4
+      - name: Build .debs
+        run: scripts/build-debs.sh
+      - name: Build ISO
+        run: scripts/build-iso.sh
+      - name: Report size
+        run: ls -lh out/*.iso
+      - uses: actions/upload-artifact@v4
+        with:
+          name: muxos-iso
+          path: |
+            out/*.iso
+            out/*.sha256
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    S=/usr/share/muxos-branding
+    install -m 644 "$S/os-release" /usr/lib/os-release
+    ln -sf ../usr/lib/os-release /etc/os-release
+    install -m 644 "$S/issue" /etc/issue
+    install -m 644 "$S/lsb-release" /etc/lsb-release
+fi
+#DEBHELPER#

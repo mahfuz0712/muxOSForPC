@@ -1,0 +1,9 @@
+usr/bin/muxwm
+usr/bin/mux-greeter
+usr/bin/mux-session
+usr/share/wayland-sessions/mux.desktop
+usr/share/mux
+usr/share/icons/mux
+usr/share/doc/mux-desktop/examples
+etc/mux
+etc/pam.d/mux-lock

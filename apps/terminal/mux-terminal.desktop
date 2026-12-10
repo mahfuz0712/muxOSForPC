@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Terminal
+Comment=Command line
+Exec=mux-terminal
+Icon=utilities-terminal
+Terminal=false
+Type=Application
+Categories=System;TerminalEmulator;
+Keywords=shell;console;command;

@@ -1,0 +1,5 @@
+# Built from this repository (see scripts/build-debs.sh); placed in config/packages.chroot/
+muxos-desktop
+mux-installer
+greetd
+cage

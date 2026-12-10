@@ -1,0 +1,8 @@
+// Live session only (removed by the installer): the live user may run the installer
+// and system power actions without a password.
+polkit.addRule(function(action, subject) {
+    if (subject.user == "muxos" &&
+        (action.id == "org.muxos.installer" || action.id.indexOf("org.freedesktop.login1.") == 0)) {
+        return polkit.Result.YES;
+    }
+});
