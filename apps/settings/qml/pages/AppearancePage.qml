@@ -24,11 +24,37 @@ ColumnLayout {
         return out
     }
 
+    // The wallpaper being previewed (not applied until "Apply" is pressed).
+    property string selected: Config.wallpaper
+
     Text {
         text: "Wallpaper"
         color: Theme.accent
         font.family: Theme.displayFont
         font.pixelSize: Theme.fontLarge
+    }
+    Rectangle {
+        Layout.alignment: Qt.AlignLeft
+        Layout.preferredWidth: Math.min(480, page.width)
+        Layout.preferredHeight: Layout.preferredWidth * 9 / 16
+        color: "black"
+        border.color: Theme.accent
+        border.width: 1
+        Image {
+            anchors.fill: parent
+            anchors.margins: 1
+            source: page.selected !== "" ? "file://" + page.selected : ""
+            sourceSize.width: 960          // preview decode only
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+        }
+    }
+    HudButton {
+        text: page.selected === Config.wallpaper ? "Current wallpaper" : "Apply"
+        primary: true
+        iconName: "check"
+        enabled: page.selected !== Config.wallpaper
+        onClicked: Config.wallpaper = page.selected
     }
     Text {
         visible: page.wallpapers.length === 0
@@ -46,7 +72,7 @@ ColumnLayout {
                 required property var modelData
                 width: 192
                 height: 140
-                readonly property bool active: Config.wallpaper === modelData.path
+                readonly property bool active: page.selected === modelData.path
                 Rectangle {
                     anchors.fill: parent
                     color: "transparent"
@@ -72,7 +98,7 @@ ColumnLayout {
                     font.pixelSize: Theme.fontSmall
                     font.capitalization: Font.Capitalize
                 }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Config.wallpaper = modelData.path }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.selected = modelData.path }
             }
         }
     }
