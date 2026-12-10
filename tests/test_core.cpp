@@ -4,6 +4,7 @@
 #include "DesktopEntryModel.h"
 #include "FileOps.h"
 #include "ProcessLauncher.h"
+#include "QuickSettings.h"
 
 using namespace Mux;
 
@@ -56,6 +57,27 @@ private slots:
         QFile(dir.filePath("a.txt")).open(QIODevice::WriteOnly);
         QCOMPARE(FileOps::uniquePath(dir.path(), "b.txt"), dir.filePath("b.txt"));
         QCOMPARE(FileOps::uniquePath(dir.path(), "a.txt"), dir.filePath("a (2).txt"));
+    }
+    // Quick Settings must degrade gracefully when NetworkManager/BlueZ/etc. are missing (CI containers).
+    void quickSettingsInvariants()
+    {
+        QuickSettings q;
+        if (!q.wifiAvailable()) {
+            QVERIFY(!q.wifiEnabled());
+            QCOMPARE(q.wifiStatus(), QString("Unavailable"));
+        }
+        if (!q.bluetoothAvailable())
+            QVERIFY(!q.bluetoothEnabled());
+        if (!q.wifiAvailable() && !q.bluetoothAvailable())
+            QVERIFY(!q.airplaneAvailable() && !q.airplane());
+        if (!q.brightnessAvailable())
+            QCOMPARE(q.brightness(), 0);
+        if (!q.powerSaverAvailable())
+            QVERIFY(!q.powerSaver());
+        q.setBrightness(50);       // must be a harmless no-op / not crash without a backlight
+        q.setWifiEnabled(true);
+        q.setBluetoothEnabled(true);
+        q.setPowerSaver(true);
     }
 };
 

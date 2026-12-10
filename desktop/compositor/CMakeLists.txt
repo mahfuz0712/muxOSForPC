@@ -7,6 +7,7 @@ mux_add_app(muxwm
         qml/Main.qml
         qml/Shell.qml
         qml/Panel.qml
+        qml/QuickSettingsPanel.qml
         qml/TaskTabs.qml
         qml/Dock.qml
         qml/DesktopIcons.qml

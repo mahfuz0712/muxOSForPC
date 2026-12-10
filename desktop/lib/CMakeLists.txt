@@ -21,6 +21,8 @@ set(MUX_ICONS
     qml/icons/terminal.svg   qml/icons/trash.svg      qml/icons/user.svg
     qml/icons/volume.svg     qml/icons/volume-mute.svg qml/icons/wifi.svg
     qml/icons/wifi-off.svg   qml/icons/wrench.svg
+    qml/icons/bluetooth.svg  qml/icons/bluetooth-off.svg qml/icons/plane.svg qml/icons/bell-off.svg
+    qml/icons/rotate.svg     qml/icons/leaf.svg          qml/icons/sun.svg
 )
 
 qt_add_qml_module(mux
@@ -30,6 +32,7 @@ qt_add_qml_module(mux
     SOURCES
         cpp/Config.h            cpp/Config.cpp
         cpp/SystemStatus.h      cpp/SystemStatus.cpp
+        cpp/QuickSettings.h     cpp/QuickSettings.cpp
         cpp/SystemInfo.h        cpp/SystemInfo.cpp
         cpp/ProcessLauncher.h   cpp/ProcessLauncher.cpp
         cpp/SessionActions.h    cpp/SessionActions.cpp
@@ -59,6 +62,7 @@ qt_add_qml_module(mux
         qml/FilePicker.qml
         qml/HudScrollBar.qml
         qml/MuxLogo.qml
+        qml/QuickTile.qml
     RESOURCES
         ${MUX_ICONS}
         qml/images/logo-64.png qml/images/logo-128.png qml/images/logo-256.png
@@ -66,5 +70,5 @@ qt_add_qml_module(mux
 
 target_include_directories(mux PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/cpp ${PAM_INCLUDE_DIR})
 target_link_libraries(mux PUBLIC
-    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Network
+    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Network Qt6::DBus
     ${PAM_LIBRARY})

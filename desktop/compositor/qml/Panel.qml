@@ -8,6 +8,8 @@ Item {
 
     required property var shell
     signal launcherToggled()
+    signal quickSettingsToggled()
+    property bool quickSettingsOpen: false
 
     height: Theme.panelHeight
 
@@ -65,7 +67,7 @@ Item {
     StatusCluster {
         id: status
         anchors.right: parent.right
-        anchors.rightMargin: 28
+        anchors.rightMargin: 52
         y: 12
         hasBattery: SystemStatus.hasBattery
         batteryPercent: SystemStatus.batteryPercent
@@ -73,5 +75,25 @@ Item {
         networkUp: SystemStatus.networkUp
         wifi: SystemStatus.wifi
         muted: SystemStatus.muted
+        showDate: true
+        bluetoothOn: QuickSettings.bluetoothAvailable && QuickSettings.bluetoothEnabled
+    }
+
+    // The whole status area opens Quick Settings.
+    MouseArea {
+        anchors.fill: status
+        anchors.margins: -8
+        cursorShape: Qt.PointingHandCursor
+        onClicked: panel.quickSettingsToggled()
+        Accessible.role: Accessible.Button
+        Accessible.name: "Quick Settings"
+    }
+    HudIcon {
+        anchors.left: status.right
+        anchors.leftMargin: 4
+        anchors.verticalCenter: status.verticalCenter
+        name: "chevron-down"
+        size: 18
+        rotation: panel.quickSettingsOpen ? 180 : 0
     }
 }

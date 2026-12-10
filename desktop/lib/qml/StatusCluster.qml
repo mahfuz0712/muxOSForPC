@@ -12,6 +12,8 @@ Row {
     property bool networkUp: false
     property bool wifi: false
     property bool muted: false
+    property bool showDate: false
+    property bool bluetoothOn: false
     property date now: new Date()
 
     spacing: 14
@@ -28,6 +30,12 @@ Row {
     HudSeparator { vertical: true; anchors.verticalCenter: parent.verticalCenter }
     HudIcon {
         name: root.networkUp ? "wifi" : "wifi-off"
+        size: 22
+        anchors.verticalCenter: parent.verticalCenter
+    }
+    HudIcon {
+        visible: root.bluetoothOn
+        name: "bluetooth"
         size: 22
         anchors.verticalCenter: parent.verticalCenter
     }
@@ -57,7 +65,7 @@ Row {
     HudSeparator { visible: root.showClock; vertical: true; anchors.verticalCenter: parent.verticalCenter }
     Text {
         visible: root.showClock
-        text: Qt.formatTime(root.now, "h:mm AP")
+        text: (root.showDate ? Qt.formatDate(root.now, "ddd, MMM d") + "  " : "") + Qt.formatTime(root.now, "h:mm AP")
         color: Theme.accent
         font.family: Theme.uiFont
         font.pixelSize: Theme.fontNormal + 2

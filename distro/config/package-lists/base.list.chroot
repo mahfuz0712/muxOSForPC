@@ -16,3 +16,6 @@ wireplumber
 fonts-roboto
 fonts-jetbrains-mono
 firefox-esr
+bluez
+power-profiles-daemon
+upower

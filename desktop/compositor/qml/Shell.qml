@@ -12,13 +12,14 @@ Item {
     property int zTop: 1
     property bool launcherOpen: false
     property bool powerOpen: false
+    property bool quickOpen: false
     property bool contextOpen: false
     property point menuPos: Qt.point(0, 0)
 
     readonly property int panelHeight: Theme.panelHeight
     readonly property int dockReserve: 96
     readonly property int workHeight: height - panelHeight - dockReserve
-    readonly property bool overlayOpen: launcherOpen || powerOpen || contextOpen
+    readonly property bool overlayOpen: launcherOpen || powerOpen || contextOpen || quickOpen
 
     focus: true
 
@@ -60,6 +61,7 @@ Item {
         launcherOpen = false
         powerOpen = false
         contextOpen = false
+        quickOpen = false
     }
     function fillFor(style) {
         switch (style) {
@@ -157,7 +159,16 @@ Item {
         z: 1000000
         width: parent.width
         shell: root
+        quickSettingsOpen: root.quickOpen
         onLauncherToggled: root.launcherOpen = !root.launcherOpen
+        onQuickSettingsToggled: { const o = !root.quickOpen; root.closeOverlays(); root.quickOpen = o }
+    }
+
+    QuickSettingsPanel {
+        z: 1000001
+        visible: root.quickOpen
+        onCloseRequested: root.quickOpen = false
+        onPowerRequested: { root.quickOpen = false; root.powerOpen = true }
     }
 
     Dock {
@@ -192,6 +203,16 @@ Item {
             root.contextOpen = false
             root.runAction(e.id)
         }
+    }
+
+    // Night Light: warm tint over everything except the lock screen. (Colour overlay, not gamma control.)
+    Rectangle {
+        z: 1900000
+        anchors.fill: parent
+        visible: QuickSettings.nightLight && !root.locked
+        color: "#ff9a3c"
+        opacity: 0.16
+        enabled: false
     }
 
     LockLayer {
