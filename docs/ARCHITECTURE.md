@@ -15,6 +15,7 @@
 * **Config**: `~/.config/mux/mux.conf` over `/etc/mux/mux.conf`, watched live.
 * **Lock screen**: QML theme directories, loaded at runtime; failures fall back to the default. Authentication is PAM
   (`mux-lock` service) in-session and greetd IPC in the greeter. See [LOCKSCREEN_THEMES.md](LOCKSCREEN_THEMES.md).
+* **Quick Settings**: `QuickSettingsPanel.qml` (presentation) → `QuickSettings` C++ singleton → D-Bus (NetworkManager, BlueZ, logind, power-profiles-daemon). Opened from the status area of the top panel; closes on Escape or outside click. See [HARDWARE.md](HARDWARE.md).
 * **Terminal**: libvterm + forkpty, painted by a `QQuickPaintedItem`.
 * **No XWayland yet**: X11-only applications do not run. Planned: `xwayland-satellite`.
 
