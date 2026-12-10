@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/branding/png/logo-transparent-256.png" width="160" alt="muxOS emblem"></p>
+
 # muxOS for PC
 
 **muxOS is a Debian-based operating system** for x86_64 laptops and desktops, with its own desktop

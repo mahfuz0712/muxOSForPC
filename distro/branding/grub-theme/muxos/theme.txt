@@ -1,0 +1,53 @@
+# muxOS GRUB theme: black, cyan #00D9F5, emblem on top.
+title-text: ""
+desktop-color: "#000000"
+terminal-font: "Unifont Regular 16"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
+
++ image {
+    file = "logo.png"
+    left = 50%-96
+    top = 6%
+    width = 192
+    height = 192
+}
+
++ boot_menu {
+    left = 25%
+    top = 38%
+    width = 50%
+    height = 44%
+    item_font = "Unifont Regular 16"
+    selected_item_font = "Unifont Regular 16"
+    item_color = "#4db3c4"
+    selected_item_color = "#00D9F5"
+    item_height = 32
+    item_padding = 8
+    item_spacing = 6
+    scrollbar = false
+}
+
++ progress_bar {
+    id = "__timeout__"
+    left = 25%
+    top = 86%
+    width = 50%
+    height = 4
+    fg_color = "#00D9F5"
+    bg_color = "#06242b"
+    border_color = "#000000"
+    text = ""
+}
+
++ label {
+    left = 0
+    top = 94%
+    width = 100%
+    align = "center"
+    color = "#4db3c4"
+    text = "Enter: boot    E: edit    C: command line"
+}

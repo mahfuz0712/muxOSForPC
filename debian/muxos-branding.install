@@ -1,2 +1,6 @@
 usr/share/muxos-branding
+usr/share/plymouth/themes/muxos
+usr/share/grub/themes/muxos
+usr/share/icons/hicolor
+usr/share/pixmaps/muxos.png
 etc/default/grub.d/10-muxos.cfg

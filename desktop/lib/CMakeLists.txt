@@ -58,8 +58,10 @@ qt_add_qml_module(mux
         qml/AvatarFrame.qml
         qml/FilePicker.qml
         qml/HudScrollBar.qml
+        qml/MuxLogo.qml
     RESOURCES
         ${MUX_ICONS}
+        qml/images/logo-64.png qml/images/logo-128.png qml/images/logo-256.png
 )
 
 target_include_directories(mux PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/cpp ${PAM_INCLUDE_DIR})

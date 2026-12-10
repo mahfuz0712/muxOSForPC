@@ -27,6 +27,15 @@ Window {
         }
     }
 
+    // Login screen only: the emblem sits above whichever theme is active. (The lock screen has no logo.)
+    MuxLogo {
+        size: 72
+        anchors.top: parent.top
+        anchors.topMargin: 24
+        anchors.horizontalCenter: parent.horizontalCenter
+        opacity: 0.9
+    }
+
     Connections {
         target: LockSession
         // greetd starts the session as soon as the greeter exits.

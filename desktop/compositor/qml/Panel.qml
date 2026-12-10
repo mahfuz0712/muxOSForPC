@@ -41,12 +41,11 @@ Item {
         Qt.point(Math.max(tabX + tabWidth + 40, status.x - 24), lineY)
     ]
 
-    HudIcon {
+    MuxLogo {
         id: gridButton
-        name: "apps"
-        size: 28
-        x: 22
-        y: 6
+        size: 36
+        x: 20
+        y: 2
         MouseArea {
             anchors.fill: parent
             anchors.margins: -8

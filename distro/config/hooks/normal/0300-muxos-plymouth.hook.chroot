@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+# Boot splash: needs the theme from muxos-branding. (-R rebuilds the initramfs.)
+if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+    plymouth-set-default-theme -R muxos || true
+fi
