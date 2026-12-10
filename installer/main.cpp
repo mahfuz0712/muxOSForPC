@@ -1,7 +1,7 @@
 #include "Runtime.h"
 #include "InstallerBackend.h"
 
-#include <QtQml/qqmlregistration.h>
+#include <QtQml/qqml.h>
 
 int main(int argc, char **argv)
 {
