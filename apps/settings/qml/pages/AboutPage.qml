@@ -6,6 +6,7 @@ import ".."
 ColumnLayout {
     spacing: 8
     Text { text: "About"; color: Theme.accent; font.family: Theme.displayFont; font.pixelSize: Theme.fontLarge }
+    MuxLogo { size: 96; Layout.alignment: Qt.AlignHCenter }
 
     Text {
         Layout.fillWidth: true

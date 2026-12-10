@@ -9,3 +9,4 @@ HOME_URL="https://github.com/mahfuz0712/muxOSForPC"
 SUPPORT_URL="https://github.com/mahfuz0712/muxOSForPC/issues"
 BUG_REPORT_URL="https://github.com/mahfuz0712/muxOSForPC/issues"
 DEBIAN_CODENAME=trixie
+LOGO=muxos

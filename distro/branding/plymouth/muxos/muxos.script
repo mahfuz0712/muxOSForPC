@@ -1,0 +1,32 @@
+# muxOS Plymouth theme: black background, emblem centered, thin progress bar below it.
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+sw = Window.GetWidth();
+sh = Window.GetHeight();
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(sw / 2 - logo.image.GetWidth() / 2);
+logo.sprite.SetY(sh / 2 - logo.image.GetHeight() / 2 - 24);
+
+bar.w = 240;
+bar.h = 3;
+bar.x = sw / 2 - bar.w / 2;
+bar.y = sh / 2 + logo.image.GetHeight() / 2 + 8;
+
+bg.image = Image("bar-bg.png");
+bg.sprite = Sprite(bg.image.Scale(bar.w, bar.h));
+bg.sprite.SetPosition(bar.x, bar.y, 1);
+
+fill.image = Image("bar-fill.png");
+fill.sprite = Sprite();
+fill.sprite.SetPosition(bar.x, bar.y, 2);
+
+fun progress_cb(duration, progress)
+{
+    w = Math.Int(bar.w * progress);
+    if (w < 1) w = 1;
+    fill.sprite.SetImage(fill.image.Scale(w, bar.h));
+}
+Plymouth.SetBootProgressFunction(progress_cb);

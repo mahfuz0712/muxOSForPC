@@ -54,6 +54,7 @@ Description: Graphical installer for muxOS
 Package: muxos-branding
 Architecture: all
 Depends: ${misc:Depends}
+Recommends: plymouth, plymouth-themes
 Description: muxOS identity files (os-release, issue, GRUB name)
  Diverts Debian's /usr/lib/os-release, /etc/issue and /etc/lsb-release so the
  system identifies as muxOS while keeping ID_LIKE=debian and DEBIAN_CODENAME.

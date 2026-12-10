@@ -71,6 +71,7 @@ Window {
                 // 0 — Welcome
                 ColumnLayout {
                     spacing: 14
+                    MuxLogo { size: 96 }
                     Text { text: "Welcome to muxOS"; color: Theme.accent; font.family: Theme.displayFont; font.pixelSize: Theme.fontTitle }
                     Text {
                         Layout.fillWidth: true

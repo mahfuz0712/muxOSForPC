@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=muxOS
+Description=muxOS boot splash: emblem on black with a cyan progress bar
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/muxos
+ScriptFile=/usr/share/plymouth/themes/muxos/muxos.script
