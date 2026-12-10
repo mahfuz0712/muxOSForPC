@@ -45,12 +45,11 @@ jobs:
       - name: Install QEMU + OVMF
         run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf imagemagick socat tesseract-ocr
       - name: Boot ISO and take screenshots
-        run: scripts/boot-test.sh iso/*.iso out-boot
+        run: scripts/boot-test.py iso/*.iso out-boot
       - name: OCR the screenshots (text visible on screen) into the log
         if: always()
         run: |
           for f in out-boot/shot-*.png; do echo "=== $f"; tesseract "$f" - 2>/dev/null | grep -v '^\s*$' | head -25; done
-          echo "=== serial.log (tail)"; tail -n 40 out-boot/serial.log || true
       - name: Print the last screenshots as base64 JPEG (so they can be decoded from the log)
         if: always()
         run: |
