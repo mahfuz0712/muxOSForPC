@@ -36,6 +36,8 @@ jobs:
   boot-test:
     needs: iso
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -43,9 +45,23 @@ jobs:
           name: muxos-iso
           path: iso
       - name: Install QEMU + OVMF
-        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf imagemagick socat
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf imagemagick socat tesseract-ocr
       - name: Boot ISO and take screenshots
         run: scripts/boot-test.sh iso/*.iso out-boot
+      - name: OCR the screenshots (text visible on screen) into the log
+        if: always()
+        run: |
+          for f in out-boot/shot-*.png; do echo "=== $f"; tesseract "$f" - 2>/dev/null | grep -v '^\s*$' | head -25; done
+          echo "=== serial.log (tail)"; tail -n 40 out-boot/serial.log || true
+      - name: Publish screenshots to branch ci-boot-screenshots
+        if: always()
+        run: |
+          git config --global user.name "github-actions"
+          git config --global user.email "actions@users.noreply.github.com"
+          rm -rf /tmp/shots && mkdir /tmp/shots && cp out-boot/*.png /tmp/shots/ 2>/dev/null || true
+          git checkout --orphan ci-boot-screenshots && git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/shots/*.png . 2>/dev/null || true
+          git add -A && git commit -m "boot screenshots for $GITHUB_SHA" && git push -f origin ci-boot-screenshots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
