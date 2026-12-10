@@ -28,7 +28,7 @@ Depends: ${shlibs:Depends}, ${misc:Depends},
  qml6-module-qt-labs-folderlistmodel, qml6-module-qtqml-workerscript,
  qml6-module-qtwayland-compositor,
  libqt6waylandeglclienthwintegration6, qt6-wayland,
- greetd, cage, pipewire, wireplumber, dbus-user-session, xdg-user-dirs, policykit-1,
+ greetd, cage, pipewire, wireplumber, dbus-user-session, xdg-user-dirs, polkitd, pkexec,
  fonts-roboto, fonts-jetbrains-mono, libpam-modules
 Recommends: network-manager, mux-apps
 Description: MUX desktop environment for muxOS
@@ -46,7 +46,7 @@ Description: MUX core applications
 Package: mux-installer
 Architecture: amd64
 Depends: ${shlibs:Depends}, ${misc:Depends}, mux-desktop (= ${binary:Version}),
- jq, parted, dosfstools, e2fsprogs, squashfs-tools, util-linux, udev, policykit-1,
+ jq, parted, dosfstools, e2fsprogs, squashfs-tools, util-linux, udev, polkitd, pkexec,
  grub-efi-amd64, efibootmgr
 Description: Graphical installer for muxOS
  Installs the live system onto a disk (v0.1: erase-disk, UEFI only).

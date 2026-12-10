@@ -8,7 +8,8 @@ firmware-realtek
 firmware-atheros
 xdg-user-dirs
 dbus-user-session
-policykit-1
+polkitd
+pkexec
 pipewire
 pipewire-pulse
 wireplumber
