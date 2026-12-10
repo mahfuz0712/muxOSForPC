@@ -15,5 +15,5 @@ lb config noauto \
     --iso-publisher "muxOS project; https://github.com/mahfuz0712/muxOSForPC" \
     --iso-volume "MUXOS_0_1" \
     --linux-flavours amd64 \
-    --bootappend-live "boot=live components quiet splash username=muxos hostname=muxos live-config.user-default-groups=audio,cdrom,video,render,input,plugdev,netdev,sudo" \
+    --bootappend-live "boot=live components quiet splash console=tty0 console=ttyS0,115200 username=muxos hostname=muxos live-config.user-default-groups=audio,cdrom,video,render,input,plugdev,netdev,sudo" \
     "${@}"
