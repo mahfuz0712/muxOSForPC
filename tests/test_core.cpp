@@ -74,10 +74,11 @@ private slots:
             QCOMPARE(q.brightness(), 0);
         if (!q.powerSaverAvailable())
             QVERIFY(!q.powerSaver());
-        q.setBrightness(50);       // must be a harmless no-op / not crash without a backlight
-        q.setWifiEnabled(true);
-        q.setBluetoothEnabled(true);
-        q.setPowerSaver(true);
+        // Writes only when the device is absent: they must be harmless no-ops. (Never touch real hardware in tests.)
+        if (!q.brightnessAvailable()) q.setBrightness(50);
+        if (!q.wifiAvailable()) q.setWifiEnabled(true);
+        if (!q.bluetoothAvailable()) q.setBluetoothEnabled(true);
+        if (!q.powerSaverAvailable()) q.setPowerSaver(true);
     }
 };
 
