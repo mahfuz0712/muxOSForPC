@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QDebug>
 #include <QIcon>
 #include <QPixmap>
 #include <QQuickImageProvider>
@@ -19,6 +20,9 @@ public:
         if (icon.isNull())
             icon = QIcon::fromTheme(QStringLiteral("application-x-executable"));
         QPixmap pm = icon.pixmap(QSize(s, s));
+        if (pm.isNull())
+            qWarning() << "IconProvider: no pixmap for" << id << "theme" << QIcon::themeName() << "fallback" << QIcon::fallbackThemeName()
+                       << "paths" << QIcon::themeSearchPaths() << "hasThemeIcon" << QIcon::hasThemeIcon(id) << "sizes" << icon.availableSizes();
         if (size)
             *size = pm.size();
         return pm;

@@ -1,8 +1,6 @@
 # One command per line; run inside the live system over the serial console (user muxos, passwordless sudo).
-ps -eo pid,user,args | grep -E "muxwm|mux-greeter|cage|greetd" | grep -v grep
-cat ~/.local/state/mux/session.log
-sudo -n journalctl -b -u greetd --no-pager | tail -20
-sudo -n loginctl list-sessions --no-pager
-for u in muxos _greetd; do sudo -n ls -la /home/$u/.local/state/mux 2>&1; done
-sudo -n cat /var/lib/greetd/.local/state/mux/session.log
-QT_QPA_PLATFORM=offscreen timeout 8 muxwm
+grep -E "IconProvider" ~/.local/state/mux/session.log | head -3
+ls -R /usr/share/icons/mux | head -30
+ls /usr/share/icons/hicolor | head
+sudo -n ls /usr/lib/x86_64-linux-gnu/qt6/plugins/iconengines /usr/lib/x86_64-linux-gnu/qt6/plugins/imageformats
+tail -15 ~/.local/state/mux/session.log

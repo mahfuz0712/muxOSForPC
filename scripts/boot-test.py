@@ -13,11 +13,12 @@ if not os.path.exists(ovmf):
     ovmf = sorted(glob.glob("/usr/share/OVMF/OVMF_CODE*.fd"))[0]
 accel = "kvm" if os.access("/dev/kvm", os.W_OK) else "tcg"
 print("accel", accel, flush=True)
-for p in ("/tmp/qmon.sock", "/tmp/qser.sock"):
+for p in ("/tmp/qmon.sock", "/tmp/qser.sock", "/tmp/qqmp.sock"):
     if os.path.exists(p): os.unlink(p)
 q = subprocess.Popen(["qemu-system-x86_64", "-machine", f"q35,accel={accel}", "-m", "4096", "-smp", "2",
     "-drive", f"if=pflash,format=raw,readonly=on,file={ovmf}", "-cdrom", iso, "-boot", "d",
-    "-vga", "virtio", "-display", "none",
+    "-vga", "virtio", "-display", "none", "-device", "qemu-xhci", "-device", "usb-tablet",
+    "-qmp", "unix:/tmp/qqmp.sock,server,nowait",
     "-serial", "unix:/tmp/qser.sock,server,nowait", "-monitor", "unix:/tmp/qmon.sock,server,nowait"])
 time.sleep(3)
 
@@ -27,12 +28,33 @@ def mon(cmd):
     except Exception: pass
     s.sendall((cmd + "\n").encode()); time.sleep(0.8); s.close()
 
+import json
+screen = [1280, 800]
+def qmp(execute, **args):
+    s = socket.socket(socket.AF_UNIX); s.connect("/tmp/qqmp.sock"); s.settimeout(3)
+    f = s.makefile("rw")
+    f.readline(); f.write(json.dumps({"execute": "qmp_capabilities"}) + "\n"); f.flush(); f.readline()
+    f.write(json.dumps({"execute": execute, "arguments": args}) + "\n"); f.flush()
+    try: f.readline()
+    except Exception: pass
+    s.close()
+def click(x, y):
+    ax = int(x * 32767 / screen[0]); ay = int(y * 32767 / screen[1])
+    qmp("input-send-event", events=[{"type": "abs", "data": {"axis": "x", "value": ax}},
+                                     {"type": "abs", "data": {"axis": "y", "value": ay}}])
+    time.sleep(0.5)
+    qmp("input-send-event", events=[{"type": "btn", "data": {"down": True, "button": "left"}}]); time.sleep(0.15)
+    qmp("input-send-event", events=[{"type": "btn", "data": {"down": False, "button": "left"}}]); time.sleep(2)
+
 shot = [0]
 def screenshot():
     shot[0] += 1
     ppm = f"{out}/shot-{shot[0]}.ppm"
     mon(f"screendump {ppm}")
     if os.path.exists(ppm):
+        with open(ppm, "rb") as fh:
+            hdr = fh.readline(); dims = fh.readline().split()
+            if hdr.startswith(b"P6") and len(dims) == 2: screen[0], screen[1] = int(dims[0]), int(dims[1])
         subprocess.run(["convert", ppm, f"{out}/shot-{shot[0]}.png"]); os.unlink(ppm)
 
 ser = socket.socket(socket.AF_UNIX); ser.connect("/tmp/qser.sock"); ser.settimeout(1)
@@ -75,7 +97,14 @@ if ok:
             pump(1)
         report.write(buf.decode(errors="replace").replace("\r", "") + "\n"); report.flush()
     screenshot()
-    time.sleep(20); screenshot()
+    time.sleep(10)
+    # ---- GUI interaction through QEMU's tablet device ----
+    print("screen", screen, flush=True)
+    click(screen[0] * 0.92, 26); time.sleep(3); screenshot()          # open Quick Settings
+    mon("sendkey esc"); time.sleep(2); screenshot()                      # Escape closes it
+    click(screen[0] * 0.92, 26); time.sleep(2)                           # open again
+    click(screen[0] * 0.30, screen[1] * 0.60); time.sleep(2); screenshot()  # click outside closes
+    click(screen[0] * 0.205, screen[1] * 0.95); time.sleep(3); screenshot()   # first dock item area
 report.close()
 q.terminate()
 print(open(f"{out}/guest-report.txt").read()[:30000])

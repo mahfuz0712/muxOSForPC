@@ -53,8 +53,8 @@ jobs:
       - name: Print the last screenshots as base64 JPEG (so they can be decoded from the log)
         if: always()
         run: |
-          for f in $(ls out-boot/shot-*.png | tail -n 2); do
-            echo "=== B64 $f"; convert "$f" -resize 800x -quality 45 jpg:- | base64 -w0; echo; echo "=== END"
+          for f in $(ls out-boot/shot-*.png | tail -n 6); do
+            echo "=== B64 $f"; convert "$f" -resize 640x -quality 40 jpg:- | base64 -w0; echo; echo "=== END"
           done
       - uses: actions/upload-artifact@v4
         if: always()
