@@ -17,6 +17,8 @@ Item {
     visible: false
     z: 1000
 
+    readonly property url folderUrl: FileOps.pathToUrl(currentDir)
+
     function show(dir, suggestedName) {
         currentDir = dir && dir.length > 0 ? dir : FileOps.homePath()
         nameField.text = suggestedName || ""
@@ -87,7 +89,7 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 1
                     model: FolderListModel {
-                        folder: FileOps.pathToUrl(picker.currentDir)
+                        folder: picker.folderUrl
                         showDirsFirst: true
                         showFiles: picker.mode !== "folder"
                         nameFilters: picker.nameFilters
