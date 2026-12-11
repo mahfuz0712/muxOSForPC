@@ -33,6 +33,11 @@ jobs:
         run: cmake --build build
       - name: Test
         run: QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+      - name: Where is the Qt SVG image plugin?
+        run: |
+          apt-cache search qt6 | grep -i svg
+          dpkg -L libqt6svg6 | grep -iE 'imageformats|iconengine' || echo 'not in libqt6svg6'
+          find / -name 'libqsvg*' 2>/dev/null
       - name: QML smoke test (start every program headless)
         run: scripts/qml-smoke.sh build
       - name: Installer helper dry-run

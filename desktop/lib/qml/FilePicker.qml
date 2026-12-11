@@ -1,5 +1,6 @@
 import QtQuick
 import Qt.labs.folderlistmodel
+import Mux
 
 // MUX file / folder chooser. Place it in a window's root item; call show().
 Item {
