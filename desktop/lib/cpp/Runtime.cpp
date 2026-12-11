@@ -30,7 +30,16 @@ void initEngine(QQmlEngine &engine)
     engine.addImageProvider(QStringLiteral("icon"), new IconProvider);
 
     // Make the bundled MUX icon theme discoverable, also when running from a build tree.
+    // Without a platform theme (eglfs, no desktop session) Qt only searches ":/icons",
+    // so add the standard XDG data dirs ourselves.
     QStringList paths = QIcon::themeSearchPaths();
+    const QStringList std = QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation)
+        + QStringList{QStringLiteral("/usr/local/share"), QStringLiteral("/usr/share")};
+    for (const QString &d : std) {
+        const QString icons = d + QStringLiteral("/icons");
+        if (QFileInfo::exists(icons) && !paths.contains(icons))
+            paths.append(icons);
+    }
     for (const QString &d : dataDirs()) {
         const QString icons = d + QStringLiteral("/icons");
         if (QFileInfo::exists(icons + QStringLiteral("/mux/index.theme")) && !paths.contains(icons))
