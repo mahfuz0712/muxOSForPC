@@ -1,0 +1,32 @@
+name: Install test (existing ISO)
+
+# Installs an earlier "Build ISO" artifact onto a virtual disk in QEMU and boots the result.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Build ISO run id whose muxos-iso artifact to test"
+        required: true
+
+jobs:
+  install-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: muxos-iso
+          path: iso
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Install QEMU + OVMF
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf imagemagick qemu-utils
+      - name: Install muxOS to a virtual disk and boot it
+        run: scripts/install-test.py iso/*.iso out-install
+      - name: Print screenshots as base64 JPEG
+        if: always()
+        run: |
+          for f in $(ls out-install/shot-*.png | tail -n 6); do
+            echo "=== B64 $f"; convert "$f" -resize 640x -quality 40 jpg:- | base64 -w0; echo; echo "=== END"
+          done
