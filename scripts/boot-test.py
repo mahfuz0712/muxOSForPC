@@ -6,7 +6,7 @@ Outputs: <outdir>/guest-report.txt, <outdir>/shot-N.png, <outdir>/serial.log
 import glob, os, socket, subprocess, sys, time
 
 iso, out = sys.argv[1], sys.argv[2]
-cmds_file = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.path.dirname(__file__), "guest-commands.sh")
+cmds_file = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.path.dirname(__file__), "guest-commands.txt")
 os.makedirs(out, exist_ok=True)
 ovmf = "/usr/share/OVMF/OVMF_CODE_4M.fd"
 if not os.path.exists(ovmf):

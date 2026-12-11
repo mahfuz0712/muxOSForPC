@@ -1,0 +1,11 @@
+# One command per line; run inside the live system over the serial console (user muxos, passwordless sudo).
+sudo -n journalctl -b -u greetd --no-pager | tail -40
+sudo -n systemctl status getty@tty1 --no-pager | head -12
+ps -eo pid,user,args | grep -E "mux|cage|greetd|qml" | grep -v grep
+ls /run/user/1000
+sudo -n journalctl -b --no-pager -p warning | grep -iE "mux|cage|greet|qt|wayland|drm|eglfs|pam" | tail -30
+sudo -n cat /var/log/greetd.log
+cat /usr/bin/mux-session
+sudo -n systemctl cat greetd | head -30
+sudo -n ls /etc/systemd/system/getty@tty1.service.d/
+sudo -n cat /etc/systemd/system/getty@tty1.service.d/override.conf
