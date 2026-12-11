@@ -104,7 +104,7 @@ if ok:
     mon("sendkey esc"); time.sleep(2); screenshot()                      # Escape closes it
     click(screen[0] * 0.92, 26); time.sleep(2)                           # open again
     click(screen[0] * 0.30, screen[1] * 0.60); time.sleep(2); screenshot()  # click outside closes
-    click(screen[0] * 0.205, screen[1] * 0.95); time.sleep(3); screenshot()   # first dock item area
+    click(screen[0] * 0.39, screen[1] * 0.95); time.sleep(6); screenshot()   # dock: Files
 report.close()
 q.terminate()
 print(open(f"{out}/guest-report.txt").read()[:30000])

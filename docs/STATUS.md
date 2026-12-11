@@ -12,7 +12,7 @@ Legend: **Written** = code is in the repo. **Built** = compiled successfully. **
 | Debian packaging | yes | no | no |
 | live-build ISO definition | yes | no | no |
 | GitHub Actions workflows | yes | CI green on main; Build ISO: see below | - |
-| Quick Settings panel (UI + D-Bus backend) | yes | **yes (CI)** | no (needs a session with NM/BlueZ/backlight) |
+| Quick Settings panel (UI + D-Bus backend) | yes | **yes (CI)** | **partly: in QEMU the panel opens, Escape and outside-click close it, Wi-Fi/Bluetooth/brightness show Unavailable (no such devices), volume shows; real hardware untested** |
 | Boot manager, Recovery Environment, Media Creation Tool | **planned only** ([platform/](platform/)) | - | - |
 
 Known limitations: no XWayland (X11-only apps will not start); KMS (`eglfs`) session needs video/render/input group
