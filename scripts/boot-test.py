@@ -71,7 +71,7 @@ if ok:
         buf = b""
         send(f"echo '### {line}'; {line} 2>&1 | cut -c1-220; echo {marker}\n")
         t0 = time.time()
-        while marker.encode() + b"\r\n" not in buf[buf.find(b"### "):] and time.time() - t0 < 60:
+        while buf.count(marker.encode() + b"\r\n") < 2 and time.time() - t0 < 60:
             pump(1)
         report.write(buf.decode(errors="replace").replace("\r", "") + "\n"); report.flush()
     screenshot()

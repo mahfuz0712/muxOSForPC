@@ -35,7 +35,7 @@ WaylandCompositor {
         comp.locked = true
     }
 
-    // One entry per toplevel window; roles are used by Shell, WindowFrame and TaskTabs.
+    // One entry per toplevel window; roles are used by MuxShell, WindowFrame and TaskTabs.
     ListModel { id: surfaces }
 
     XdgDecorationManagerV1 {
@@ -58,7 +58,7 @@ WaylandCompositor {
             title: "MUX Desktop"
             color: "black"
 
-            Shell {
+            MuxShell {
                 anchors.fill: parent
                 compositor: comp
                 surfaces: surfaces

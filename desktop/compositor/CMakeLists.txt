@@ -5,7 +5,7 @@ mux_add_app(muxwm
     MAIN main.cpp
     QML_FILES
         qml/Main.qml
-        qml/Shell.qml
+        qml/MuxShell.qml
         qml/Panel.qml
         qml/QuickSettingsPanel.qml
         qml/TaskTabs.qml

@@ -2,7 +2,7 @@
 # muxOS images already ship this; copy it manually when adding MUX to a plain Debian system.
 
 [terminal]
-vt = 1
+vt = 7
 
 [default_session]
 # cage is a minimal single-window Wayland compositor that hosts the greeter.

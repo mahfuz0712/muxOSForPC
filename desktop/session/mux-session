@@ -2,6 +2,12 @@
 # muxOS session launcher. Started by greetd (or any display manager) after login.
 # Starts the MUX compositor/shell on KMS, or nested when a display server is already running.
 
+# Keep a log of the session: greetd discards the session's stderr.
+mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/mux" 2>/dev/null
+LOG="${XDG_STATE_HOME:-$HOME/.local/state}/mux/session.log"
+exec >>"$LOG" 2>&1
+echo "=== mux-session $(date)"
+
 export XDG_SESSION_TYPE=wayland
 export XDG_SESSION_DESKTOP=MUX
 export XDG_CURRENT_DESKTOP=MUX

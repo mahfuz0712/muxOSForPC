@@ -1,7 +1,7 @@
 # Live session: log in as the live user automatically. The installer replaces this file with
 # the example in /usr/share/doc/mux-desktop/examples/greetd-config.toml.
 [terminal]
-vt = 1
+vt = 7
 
 [initial_session]
 command = "mux-session"
