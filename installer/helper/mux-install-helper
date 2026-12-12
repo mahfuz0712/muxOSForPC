@@ -160,7 +160,8 @@ else
     progress 6 "Shrinking Windows (NTFS) by $SHRINK_MIB MiB"
     run bash -c "printf 'y\\n' | ntfsresize --force --no-progress-bar -s $((NEW_WIN_MIB * MiB)) '$WINPART'"
     progress 10 "Resizing the Windows partition"
-    run parted -s "$DISK" resizepart "$PNUM" "$((START_MIB + NEW_WIN_MIB))MiB"
+    # parted asks "are you sure?" for a shrink, even with -s; answer it through a pretend tty.
+    run bash -c "printf 'Yes\\n' | parted ---pretend-input-tty '$DISK' resizepart $PNUM $((START_MIB + NEW_WIN_MIB))MiB"
     run parted -s "$DISK" mkpart MUXOS-ROOT ext4 "$((START_MIB + NEW_WIN_MIB))MiB" "${OLD_END_MIB}MiB"
     run partprobe "$DISK"
     run udevadm settle
