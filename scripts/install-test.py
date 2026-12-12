@@ -103,15 +103,39 @@ open(f"{out}/install.log", "w").write(buf[0].decode(errors="replace"))
 print(buf[0].decode(errors="replace")[-3000:])
 print("helper rc:", rc)
 screenshot()
+# Enable a serial login on the installed system (test-only, done from the live session) so it can be inspected.
+send("sudo mkdir -p /mnt/t && sudo mount /dev/vda2 /mnt/t && sudo mkdir -p /mnt/t/etc/systemd/system/getty.target.wants && "
+     "sudo ln -sf /lib/systemd/system/serial-getty@.service /mnt/t/etc/systemd/system/getty.target.wants/serial-getty@ttyS0.service && "
+     "sudo mkdir -p /mnt/t/var/log/journal && sudo umount /mnt/t && echo SERIALOK\n"); pump(10)
 send("sync; sudo poweroff\n"); time.sleep(10); q.terminate(); q.wait()
 if rc != "0": print("INSTALL FAILED"); sys.exit(1)
 
 # ---------------- phase 2: boot the installed disk ----------------
-q = start([], serial=False)
-time.sleep(100); screenshot()          # firmware + grub + boot
-time.sleep(60); screenshot()           # greeter expected
+q = start([])
+ser = socket.socket(socket.AF_UNIX); ser.connect("/tmp/qser.sock"); ser.settimeout(1)
+log = open(f"{out}/serial2.log", "wb"); buf[0] = b""
+time.sleep(120); screenshot()
+got = wait_for("login:", 300)
+print("installed system serial login prompt:", got, flush=True)
+report = open(f"{out}/installed-report.txt", "w")
+if got:
+    send("tester\n"); wait_for("Password", 20); send("muxtest1\n"); time.sleep(6); pump(3)
+    S = "echo muxtest1 | sudo -S "
+    for line in ["id", "cat /etc/hostname", "systemctl is-system-running; systemctl --failed --no-legend | head -15",
+                 S + "journalctl -b -u greetd --no-pager | tail -25", "loginctl list-sessions --no-legend",
+                 "ls /dev/dri; ls /boot | head; lsblk -o NAME,FSTYPE,LABEL,MOUNTPOINT | head -12",
+                 "dpkg -l | grep -c -E 'live-boot|live-config|live-tools'", "ls ~/.local/state/mux 2>&1; tail -15 ~/.local/state/mux/session.log 2>&1",
+                 "cat /etc/greetd/config.toml"]:
+        buf[0] = b""
+        send(f"echo '### {line}'; {line} 2>&1 | cut -c1-200; echo @@END@@\n")
+        t0 = time.time()
+        while buf[0].count(b"@@END@@\r\n") < 2 and time.time() - t0 < 40: pump(1)
+        report.write(buf[0].decode(errors="replace").replace("\r", "") + "\n"); report.flush()
+report.close()
+print(open(f"{out}/installed-report.txt").read()[:9000])
+time.sleep(5); screenshot()
+# Greeter login through the keyboard.
 typ("tester"); mon("sendkey ret"); time.sleep(3); screenshot()
-typ("muxtest1"); mon("sendkey ret"); time.sleep(45); screenshot()   # desktop expected
-time.sleep(10); screenshot()
+typ("muxtest1"); mon("sendkey ret"); time.sleep(45); screenshot()
 q.terminate()
 print("done; judge results from screenshots")
