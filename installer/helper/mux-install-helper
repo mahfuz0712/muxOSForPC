@@ -2,12 +2,18 @@
 # mux-install-helper — root helper that installs muxOS from a live session onto a disk.
 #
 # Usage:  mux-install-helper [--dry-run] --config <file.json>
+#         mux-install-helper --probe-min <ntfs-partition>     (prints "MINBYTES <n>" or "ERROR <why>")
 #
-# Config (JSON): { "disk": "/dev/sdX", "confirmErase": "/dev/sdX", "hostname": "...",
-#                  "username": "...", "fullname": "...", "password": "...",
+# Config (JSON): { "disk": "/dev/sdX", "mode": "erase" | "alongside",
+#                  "confirmErase": "/dev/sdX",                      (erase mode)
+#                  "windowsPartition": "/dev/sdX3", "espPartition": "/dev/sdX1", "shrinkMiB": 61440,  (alongside mode)
+#                  "hostname": "...", "username": "...", "fullname": "...", "password": "...",
 #                  "timezone": "Asia/Dhaka", "locale": "en_US.UTF-8", "keyboard": "us" }
 #
-# v0.1 scope: erase a whole disk, GPT, UEFI only. Nothing else is supported yet.
+# erase:     wipe the whole disk, GPT, 512 MiB ESP + ext4 root.
+# alongside: shrink the Windows NTFS partition, create the muxOS root in the freed space, REUSE the existing ESP
+#            (never formatted), install GRUB as \EFI\MUXOS and let os-prober add the Windows entry.
+# UEFI only.
 # Progress lines on stdout:  PROGRESS <0-100> <message>     Errors:  ERROR <message>
 set -euo pipefail
 # Never block on a terminal (the helper is started from a GUI or a background job).
@@ -16,9 +22,11 @@ export DEBIAN_FRONTEND=noninteractive
 
 DRY=0
 CONFIG=""
+PROBE=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRY=1 ;;
+        --probe-min) PROBE="${2:-}"; shift ;;
         --config) CONFIG="${2:-}"; shift ;;
         *) echo "ERROR unknown argument: $1"; exit 2 ;;
     esac
@@ -31,13 +39,35 @@ run() {
     if [ "$DRY" = 1 ]; then echo "DRYRUN $*"; else "$@"; fi
 }
 
+ntfs_min_bytes() { # ntfs_min_bytes <partition>: smallest size the filesystem can be shrunk to
+    local out
+    out=$(ntfsresize --info --force --no-progress-bar "$1" 2>&1) || {
+        if echo "$out" | grep -qi "hibernat\|fast restart\|unclean\|dirty\|inconsisten"; then
+            fail "Windows is hibernated or was not shut down completely. Start Windows, turn off Fast Startup, shut down fully (hold Shift while clicking Shut down) and try again."
+        fi
+        fail "cannot read the NTFS filesystem on $1: $(echo "$out" | tail -n 1)"
+    }
+    echo "$out" | sed -n 's/.*You might resize at \([0-9]*\) bytes.*/\1/p' | head -n1
+}
+if [ -n "$PROBE" ]; then
+    [[ "$PROBE" =~ ^/dev/(sd[a-z]+[0-9]+|vd[a-z]+[0-9]+|nvme[0-9]+n[0-9]+p[0-9]+|mmcblk[0-9]+p[0-9]+)$ ]] || fail "refusing partition path: $PROBE"
+    [ "$(id -u)" -eq 0 ] || fail "must run as root"
+    [ "$(blkid -s TYPE -o value "$PROBE" 2>/dev/null)" = ntfs ] || fail "$PROBE is not an NTFS partition (BitLocker-encrypted drives cannot be resized from here)"
+    M=$(ntfs_min_bytes "$PROBE"); [ -n "$M" ] || fail "could not determine the minimum size"
+    echo "MINBYTES $M"; exit 0
+fi
+
 [ -n "$CONFIG" ] && [ -r "$CONFIG" ] || fail "config file missing or unreadable"
 command -v jq >/dev/null || fail "jq is required"
 if [ "$DRY" = 0 ] && [ "$(id -u)" -ne 0 ]; then fail "must run as root"; fi
 
 cfg() { jq -er ".$1" "$CONFIG"; }
 DISK=$(cfg disk)
-CONFIRM=$(cfg confirmErase)
+MODE=$(jq -er '.mode // "erase"' "$CONFIG")
+CONFIRM=$(jq -er '.confirmErase // ""' "$CONFIG")
+WINPART=$(jq -er '.windowsPartition // ""' "$CONFIG")
+ESPPART=$(jq -er '.espPartition // ""' "$CONFIG")
+SHRINK_MIB=$(jq -er '.shrinkMiB // 0' "$CONFIG")
 HOSTNAME_=$(cfg hostname)
 USERNAME=$(cfg username)
 FULLNAME=$(cfg fullname)
@@ -48,7 +78,16 @@ KEYMAP=$(cfg keyboard)
 
 # ---- safety gates ------------------------------------------------------------------------------
 [[ "$DISK" =~ ^/dev/(sd[a-z]+|vd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+)$ ]] || fail "refusing disk path: $DISK"
-[ "$DISK" = "$CONFIRM" ] || fail "confirmation does not match target disk"
+[ "$MODE" = erase ] || [ "$MODE" = alongside ] || fail "unknown mode: $MODE"
+if [ "$MODE" = erase ]; then
+    [ "$DISK" = "$CONFIRM" ] || fail "confirmation does not match target disk"
+else
+    PRE='^/dev/(sd[a-z]+[0-9]+|vd[a-z]+[0-9]+|nvme[0-9]+n[0-9]+p[0-9]+|mmcblk[0-9]+p[0-9]+)$'
+    [[ "$WINPART" =~ $PRE ]] || fail "refusing Windows partition path: $WINPART"
+    [[ "$ESPPART" =~ $PRE ]] || fail "refusing EFI partition path: $ESPPART"
+    [[ "$SHRINK_MIB" =~ ^[0-9]+$ ]] && [ "$SHRINK_MIB" -ge 20480 ] || fail "muxOS needs at least 20 GiB (shrinkMiB >= 20480)"
+    [ "$WINPART" != "$ESPPART" ] || fail "Windows and EFI partitions must differ"
+fi
 [[ "$USERNAME" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || fail "invalid username"
 [[ "$HOSTNAME_" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,62}$ ]] || fail "invalid hostname"
 [[ "$TZ_" =~ ^[A-Za-z0-9_/+-]+$ ]] || fail "invalid timezone"
@@ -63,7 +102,7 @@ if [ "$DRY" = 0 ]; then
         LIVE_DISK="/dev/$(lsblk -no PKNAME "$LIVE_SRC" 2>/dev/null | head -n1)"
         [ "$LIVE_DISK" != "$DISK" ] || fail "refusing to erase the live medium"
     fi
-    if lsblk -no MOUNTPOINTS "$DISK" | grep -q .; then fail "$DISK has mounted partitions"; fi
+    if [ "$MODE" = erase ] && lsblk -no MOUNTPOINTS "$DISK" | grep -q .; then fail "$DISK has mounted partitions"; fi
     SQUASH=/run/live/medium/live/filesystem.squashfs
     [ -r "$SQUASH" ] || fail "live image not found at $SQUASH"
 fi
@@ -71,22 +110,68 @@ fi
 part() { # part <n> -> partition node name
     if [[ "$DISK" =~ [0-9]$ ]]; then echo "${DISK}p$1"; else echo "${DISK}$1"; fi
 }
-ESP=$(part 1)
-ROOT=$(part 2)
 TARGET=/mnt/muxos-target
+MiB=1048576
 
-# ---- partition + format ------------------------------------------------------------------------
-progress 3 "Partitioning $DISK"
-run parted -s "$DISK" mklabel gpt
-run parted -s "$DISK" mkpart MUXOS-ESP fat32 1MiB 513MiB
-run parted -s "$DISK" set 1 esp on
-run parted -s "$DISK" mkpart MUXOS-ROOT ext4 513MiB 100%
-run partprobe "$DISK"
-run udevadm settle
+if [ "$MODE" = erase ]; then
+    ESP=$(part 1)
+    ROOT=$(part 2)
+    progress 3 "Partitioning $DISK"
+    run parted -s "$DISK" mklabel gpt
+    run parted -s "$DISK" mkpart MUXOS-ESP fat32 1MiB 513MiB
+    run parted -s "$DISK" set 1 esp on
+    run parted -s "$DISK" mkpart MUXOS-ROOT ext4 513MiB 100%
+    run partprobe "$DISK"
+    run udevadm settle
 
-progress 8 "Formatting"
-run mkfs.vfat -F32 -n MUXOS-ESP "$ESP"
-run mkfs.ext4 -F -L muxos-root "$ROOT"
+    progress 8 "Formatting"
+    run mkfs.vfat -F32 -n MUXOS-ESP "$ESP"
+    run mkfs.ext4 -F -L muxos-root "$ROOT"
+else
+    ESP="$ESPPART"
+    progress 3 "Checking the Windows partition"
+    if [ "$DRY" = 0 ]; then
+        for p in "$WINPART" "$ESPPART"; do
+            [ -b "$p" ] || fail "$p is not a block device"
+            [ "/dev/$(lsblk -no PKNAME "$p" | head -n1)" = "$DISK" ] || fail "$p is not on $DISK"
+            if lsblk -no MOUNTPOINTS "$p" | grep -q .; then umount "$p" || fail "$p is mounted and cannot be unmounted"; fi
+        done
+        [ "$(blkid -s TYPE -o value "$WINPART")" = ntfs ] || fail "$WINPART is not NTFS (BitLocker-encrypted Windows drives are not supported)"
+        [ "$(blkid -s TYPE -o value "$ESPPART")" = vfat ] || fail "$ESPPART is not a FAT EFI system partition"
+        ESP_GUID=$(lsblk -no PARTTYPE "$ESPPART" | head -n1 | tr 'A-F' 'a-f')
+        [ "$ESP_GUID" = c12a7328-f81f-11d2-ba4b-00a0c93ec93b ] || fail "$ESPPART is not an EFI system partition"
+        PNUM=${WINPART##*[!0-9]}
+        LINE=$(parted -sm "$DISK" unit B print | grep "^${PNUM}:") || fail "cannot read the partition table of $DISK"
+        START_B=$(echo "$LINE" | cut -d: -f2 | tr -d B)
+        END_B=$(echo "$LINE" | cut -d: -f3 | tr -d B)
+        [ $((START_B % MiB)) -eq 0 ] || fail "the Windows partition is not 1 MiB aligned; refusing to resize it"
+        START_MIB=$((START_B / MiB))
+        OLD_END_MIB=$(( (END_B + 1) / MiB ))
+        SIZE_MIB=$((OLD_END_MIB - START_MIB))
+        MIN_B=$(ntfs_min_bytes "$WINPART"); [ -n "$MIN_B" ] || fail "could not determine the minimum NTFS size"
+        MIN_MIB=$(( (MIN_B + MiB - 1) / MiB + 1024 ))      # keep 1 GiB headroom for Windows
+        NEW_WIN_MIB=$((SIZE_MIB - SHRINK_MIB))
+        [ "$NEW_WIN_MIB" -ge "$MIN_MIB" ] || fail "not enough free space in Windows: it needs at least $MIN_MIB MiB, so muxOS can get at most $((SIZE_MIB - MIN_MIB)) MiB"
+        BEFORE=$(lsblk -lno NAME "$DISK" | sort)
+    else
+        PNUM=3; START_MIB=513; NEW_WIN_MIB=100000; OLD_END_MIB=200000
+    fi
+
+    progress 6 "Shrinking Windows (NTFS) by $SHRINK_MIB MiB"
+    run bash -c "printf 'y\\n' | ntfsresize --force --no-progress-bar -s $((NEW_WIN_MIB * MiB)) '$WINPART'"
+    progress 10 "Resizing the Windows partition"
+    run parted -s "$DISK" resizepart "$PNUM" "$((START_MIB + NEW_WIN_MIB))MiB"
+    run parted -s "$DISK" mkpart MUXOS-ROOT ext4 "$((START_MIB + NEW_WIN_MIB))MiB" "${OLD_END_MIB}MiB"
+    run partprobe "$DISK"
+    run udevadm settle
+    if [ "$DRY" = 1 ]; then ROOT="${DISK}99"; else
+        AFTER=$(lsblk -lno NAME "$DISK" | sort)
+        NEWP=$(comm -13 <(echo "$BEFORE") <(echo "$AFTER") | head -n1)
+        [ -n "$NEWP" ] && [ -b "/dev/$NEWP" ] || fail "could not find the new muxOS partition"
+        ROOT="/dev/$NEWP"
+    fi
+    run mkfs.ext4 -F -L muxos-root "$ROOT"
+fi
 
 progress 12 "Mounting target"
 run mkdir -p "$TARGET"
@@ -124,7 +209,8 @@ FSTAB
     echo "127.0.1.1 $HOSTNAME_" >> "$TARGET/etc/hosts"
     echo "$TZ_" > "$TARGET/etc/timezone"
     ln -sf "/usr/share/zoneinfo/$TZ_" "$TARGET/etc/localtime"
-    sed -i "s/^# *\(${LOCALE//./\\.} .*\)/\1/" "$TARGET/etc/locale.gen" 2>/dev/null || true
+    LBASE=${LOCALE%%.*}
+    sed -i -E "s/^# *(${LBASE}(\.UTF-8)? UTF-8)/\1/" "$TARGET/etc/locale.gen" 2>/dev/null || true
     echo "LANG=$LOCALE" > "$TARGET/etc/default/locale"
     sed -i "s/^XKBLAYOUT=.*/XKBLAYOUT=\"$KEYMAP\"/" "$TARGET/etc/default/keyboard" 2>/dev/null || true
 
@@ -155,10 +241,22 @@ progress 78 "Generating initramfs"
 run timeout 900 chroot "$TARGET" update-initramfs -u -k all
 
 progress 86 "Installing bootloader"
+if [ "$DRY" = 1 ]; then
+    echo "DRYRUN configure /etc/default/grub (distributor muxOS, os-prober enabled)"
+else
+    G="$TARGET/etc/default/grub"
+    sed -i '/^GRUB_DISTRIBUTOR=/d;/^GRUB_DISABLE_OS_PROBER=/d;/^GRUB_TIMEOUT=/d;/^GRUB_TIMEOUT_STYLE=/d' "$G"
+    printf 'GRUB_DISTRIBUTOR="muxOS"\nGRUB_DISABLE_OS_PROBER=false\nGRUB_TIMEOUT=5\nGRUB_TIMEOUT_STYLE=menu\n' >> "$G"
+fi
 run chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=MUXOS --recheck
-# Fallback path so firmware that forgets NVRAM entries still boots.
-run chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck
+if [ "$MODE" = erase ]; then
+    # Fallback path so firmware that forgets NVRAM entries still boots (only on a disk we own completely).
+    run chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck
+fi
 run chroot "$TARGET" update-grub
+if [ "$DRY" = 0 ] && [ "$MODE" = alongside ]; then
+    grep -qi 'windows' "$TARGET/boot/grub/grub.cfg" && echo "NOTE Windows boot entry added to the muxOS boot menu" || echo "NOTE os-prober did not find Windows; boot it from the firmware boot menu"
+fi
 
 progress 96 "Cleaning up"
 for m in run sys/firmware/efi/efivars sys proc dev/pts dev; do run umount -l "$TARGET/$m" 2>/dev/null || true; done

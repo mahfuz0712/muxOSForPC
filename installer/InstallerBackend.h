@@ -31,6 +31,9 @@ public:
     /// config keys: disk, hostname, username, fullname, password, timezone, locale, keyboard
     Q_INVOKABLE void install(const QVariantMap &config);
     Q_INVOKABLE void reboot();
+    /// Asks the helper (pkexec) for the smallest size the NTFS partition can shrink to. {ok, minBytes, error}
+    Q_INVOKABLE QVariantMap probeWindows(const QString &partition);
+    Q_INVOKABLE QStringList timezones() const;
     Q_INVOKABLE QString validateAccount(const QString &user, const QString &host, const QString &pw, const QString &pw2) const;
 
 signals:

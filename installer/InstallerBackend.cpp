@@ -47,9 +47,10 @@ void InstallerBackend::refreshDisks()
 {
     m_disks.clear();
     QProcess p;
-    p.start(QStringLiteral("lsblk"), { "-J", "-b", "-d", "-o", "NAME,SIZE,MODEL,TYPE,RM,TRAN" });
+    p.start(QStringLiteral("lsblk"), { "-J", "-b", "-o", "NAME,SIZE,MODEL,TYPE,RM,TRAN,FSTYPE,PARTTYPE,LABEL" });
     p.waitForFinished(5000);
     const auto doc = QJsonDocument::fromJson(p.readAllStandardOutput());
+    static const QString espGuid = QStringLiteral("c12a7328-f81f-11d2-ba4b-00a0c93ec93b");
     for (const QJsonValue &v : doc.object().value("blockdevices").toArray()) {
         const QJsonObject o = v.toObject();
         if (o.value("type").toString() != "disk") continue;
@@ -63,9 +64,56 @@ void InstallerBackend::refreshDisks()
         d["size"] = size;
         d["sizeText"] = QStringLiteral("%1 GB").arg(double(size) / 1e9, 0, 'f', 1);
         d["removable"] = o.value("rm").toVariant().toString() == "1" || o.value("rm").toBool();
+        QVariantList parts;
+        for (const QJsonValue &cv : o.value("children").toArray()) {
+            const QJsonObject c = cv.toObject();
+            const qint64 psz = c.value("size").toVariant().toLongLong();
+            const QString fs = c.value("fstype").toString();
+            QVariantMap pm;
+            pm["path"] = "/dev/" + c.value("name").toString();
+            pm["size"] = psz;
+            pm["sizeText"] = QStringLiteral("%1 GB").arg(double(psz) / 1e9, 0, 'f', 1);
+            pm["fstype"] = fs;
+            pm["label"] = c.value("label").toString();
+            pm["isEsp"] = c.value("parttype").toString().toLower() == espGuid && fs == QLatin1String("vfat");
+            pm["isNtfs"] = fs == QLatin1String("ntfs");
+            pm["bitlocker"] = fs.contains(QLatin1String("BitLocker"), Qt::CaseInsensitive);
+            parts << pm;
+        }
+        d["partitions"] = parts;
         m_disks << d;
     }
     emit disksChanged();
+}
+
+QStringList InstallerBackend::timezones() const
+{
+    QProcess p;
+    p.start(QStringLiteral("timedatectl"), { "list-timezones" });
+    p.waitForFinished(5000);
+    QStringList l = QString::fromUtf8(p.readAllStandardOutput()).split('\n', Qt::SkipEmptyParts);
+    if (l.isEmpty()) l << QStringLiteral("UTC");
+    return l;
+}
+
+QVariantMap InstallerBackend::probeWindows(const QString &partition)
+{
+    QVariantMap r;
+    QProcess p;
+    p.setProcessChannelMode(QProcess::MergedChannels);
+    if (m_dry) {
+        r["ok"] = true; r["minBytes"] = qint64(30) * 1000 * 1000 * 1000;
+        return r;
+    }
+    p.start(QStringLiteral("pkexec"), { "/usr/bin/mux-install-helper", "--probe-min", partition });
+    if (!p.waitForFinished(120000)) { p.kill(); r["ok"] = false; r["error"] = tr("Timed out while reading the Windows partition."); return r; }
+    const QString out = QString::fromUtf8(p.readAllStandardOutput());
+    for (const QString &line : out.split('\n')) {
+        if (line.startsWith(QLatin1String("MINBYTES "))) { r["ok"] = true; r["minBytes"] = line.mid(9).trimmed().toLongLong(); return r; }
+        if (line.startsWith(QLatin1String("ERROR "))) { r["ok"] = false; r["error"] = line.mid(6); return r; }
+    }
+    r["ok"] = false; r["error"] = tr("Could not read the Windows partition.");
+    return r;
 }
 
 QString InstallerBackend::validateAccount(const QString &user, const QString &host, const QString &pw, const QString &pw2) const
@@ -87,7 +135,8 @@ void InstallerBackend::install(const QVariantMap &config)
 {
     if (running()) return;
     QJsonObject o = QJsonObject::fromVariantMap(config);
-    o["confirmErase"] = o.value("disk"); // the UI has already asked for explicit confirmation
+    if (o.value("mode").toString() != QLatin1String("alongside"))
+        o["confirmErase"] = o.value("disk"); // the UI has already asked for explicit confirmation
 
     QTemporaryFile f(QDir::tempPath() + "/mux-install-XXXXXX.json");
     f.setAutoRemove(false);

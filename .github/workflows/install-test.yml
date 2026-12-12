@@ -7,6 +7,10 @@ on:
       run_id:
         description: "Build ISO run id whose muxos-iso artifact to test"
         required: true
+      mode:
+        description: "erase (whole virtual disk) or alongside (fake Windows disk)"
+        required: false
+        default: "erase"
 
 jobs:
   install-test:
@@ -21,9 +25,10 @@ jobs:
           run-id: ${{ inputs.run_id }}
           github-token: ${{ github.token }}
       - name: Install QEMU + OVMF
-        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf imagemagick qemu-utils mtools dosfstools
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf imagemagick qemu-utils mtools dosfstools ntfs-3g parted
       - name: Install muxOS to a virtual disk and boot it
         env:
+          MODE: ${{ inputs.mode }}
           HELPER: installer/helper/mux-install-helper   # test the helper from this commit, not the one inside the ISO
         run: scripts/install-test.py iso/*.iso out-install
       - name: Print screenshots as base64 JPEG

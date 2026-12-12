@@ -9,3 +9,5 @@ grub-efi-amd64-bin
 grub-pc-bin
 efibootmgr
 os-prober
+ntfs-3g
+locales
