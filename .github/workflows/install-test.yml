@@ -21,8 +21,10 @@ jobs:
           run-id: ${{ inputs.run_id }}
           github-token: ${{ github.token }}
       - name: Install QEMU + OVMF
-        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf imagemagick qemu-utils
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf imagemagick qemu-utils mtools dosfstools
       - name: Install muxOS to a virtual disk and boot it
+        env:
+          HELPER: installer/helper/mux-install-helper   # test the helper from this commit, not the one inside the ISO
         run: scripts/install-test.py iso/*.iso out-install
       - name: Print screenshots as base64 JPEG
         if: always()

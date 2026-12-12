@@ -50,7 +50,16 @@ def typ(text):
         mon("sendkey " + names.get(c, c)); time.sleep(0.15)
 
 # ---------------- phase 1: install from the live ISO ----------------
-q = start(["-cdrom", iso, "-boot", "d"])
+# Optional: HELPER=<path> tests a newer mux-install-helper than the one baked into the ISO (shipped on a tiny USB stick).
+helper = os.environ.get("HELPER")
+extra = ["-cdrom", iso, "-boot", "d"]
+if helper:
+    img = f"{out}/helper.img"
+    subprocess.run(["truncate", "-s", "8M", img], check=True)
+    subprocess.run(["mkfs.vfat", "-n", "HELPER", img], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(["mcopy", "-i", img, helper, "::mux-install-helper"], check=True)
+    extra += ["-drive", f"file={img},if=none,id=hlp,format=raw", "-device", "usb-storage,drive=hlp"]
+q = start(extra)
 ser = socket.socket(socket.AF_UNIX); ser.connect("/tmp/qser.sock"); ser.settimeout(1)
 log = open(f"{out}/serial.log", "wb"); buf = [b""]
 def pump(sec):
@@ -73,9 +82,13 @@ if not wait_for("login:", 480): print("live login prompt: NOT reached"); screens
 send("muxos\n"); wait_for("Password", 20); send("live\n"); time.sleep(8); pump(3)
 cfg = '{"disk":"/dev/vda","confirmErase":"/dev/vda","hostname":"muxtest","username":"tester","fullname":"Test User","password":"muxtest1","timezone":"UTC","locale":"en_US.UTF-8","keyboard":"us"}'
 send(f"echo '{cfg}' > /tmp/c.json; ls /sys/firmware/efi | head -2; lsblk -o NAME,SIZE,TYPE | head\n"); pump(4)
-send("(sudo mux-install-helper --config /tmp/c.json > /tmp/inst.log 2>&1; echo RCDONE:$? >> /tmp/inst.log) &\n"); pump(2)
+HELPER_CMD = "mux-install-helper"
+if helper:
+    send("sudo mkdir -p /mnt/h && sudo mount -o ro /dev/disk/by-label/HELPER /mnt/h && sudo cp /mnt/h/mux-install-helper /usr/local/bin/mux-install-helper-new && sudo chmod +x /usr/local/bin/mux-install-helper-new && echo HELPEROK\n"); pump(8)
+    HELPER_CMD = "/usr/local/bin/mux-install-helper-new"
+send(f"(sudo {HELPER_CMD} --config /tmp/c.json > /tmp/inst.log 2>&1; echo RCDONE:$? >> /tmp/inst.log) &\n"); pump(2)
 t0 = time.time(); last = ""; rc = None
-while time.time() - t0 < 2400:
+while time.time() - t0 < 1500:
     buf[0] = b""
     send("echo @@T@@; tail -n 3 /tmp/inst.log | tr '\\n' '|'; echo; echo @@E@@\n"); pump(15)
     txt = buf[0].decode(errors="replace").replace("\r", "")
@@ -85,7 +98,7 @@ while time.time() - t0 < 2400:
     cur = txt.split("@@T@@")[-1][:200].strip()
     if cur != last: print(int(time.time() - t0), "s:", cur.replace("\n", " "), flush=True); last = cur
 buf[0] = b""
-send("cat /tmp/inst.log | tail -n 40; echo @@DONE@@\n"); pump(6)
+send("grep -v 'Reading database' /tmp/inst.log | tail -n 40; echo @@DONE@@\n"); pump(6)
 open(f"{out}/install.log", "w").write(buf[0].decode(errors="replace"))
 print(buf[0].decode(errors="replace")[-3000:])
 print("helper rc:", rc)

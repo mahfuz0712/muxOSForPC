@@ -10,6 +10,9 @@
 # v0.1 scope: erase a whole disk, GPT, UEFI only. Nothing else is supported yet.
 # Progress lines on stdout:  PROGRESS <0-100> <message>     Errors:  ERROR <message>
 set -euo pipefail
+# Never block on a terminal (the helper is started from a GUI or a background job).
+exec </dev/null
+export DEBIAN_FRONTEND=noninteractive
 
 DRY=0
 CONFIG=""
@@ -133,7 +136,12 @@ fi
 
 progress 70 "Removing live-session packages"
 # Installed systems must not auto-login the live user or keep live-boot hooks.
-run chroot "$TARGET" apt-get -y purge live-boot live-boot-initramfs-tools live-config live-config-systemd || true
+# live-tools diverts /usr/sbin/update-initramfs (it turns it into a no-op on a live system), so it goes too.
+run timeout 600 chroot "$TARGET" apt-get -y -o Dpkg::Options::=--force-confold purge \
+    live-boot live-boot-initramfs-tools live-config live-config-systemd live-tools || true
+if [ "$DRY" = 0 ] && chroot "$TARGET" dpkg-divert --list 2>/dev/null | grep -q 'update-initramfs'; then
+    chroot "$TARGET" dpkg-divert --quiet --remove --rename /usr/sbin/update-initramfs || true
+fi
 if [ "$DRY" = 1 ]; then
     echo "DRYRUN restore /etc/greetd/config.toml without initial_session"
 else
@@ -142,7 +150,7 @@ else
 fi
 
 progress 78 "Generating initramfs"
-run chroot "$TARGET" update-initramfs -u -k all
+run timeout 900 chroot "$TARGET" update-initramfs -u -k all
 
 progress 86 "Installing bootloader"
 run chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=MUXOS --recheck
