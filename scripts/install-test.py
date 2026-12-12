@@ -134,8 +134,20 @@ if got:
 report.close()
 print(open(f"{out}/installed-report.txt").read()[:9000])
 time.sleep(5); screenshot()
-# Greeter login through the keyboard.
-typ("tester"); mon("sendkey ret"); time.sleep(3); screenshot()
-typ("muxtest1"); mon("sendkey ret"); time.sleep(45); screenshot()
+# Greeter login through the keyboard: first a wrong password (must show an error and recover), then the right one.
+typ("wrongpw"); mon("sendkey ret"); time.sleep(6); screenshot()
+typ("muxtest1"); mon("sendkey ret"); time.sleep(50); screenshot()
+if got:
+    S = "echo muxtest1 | sudo -S "
+    report = open(f"{out}/installed-report2.txt", "w")
+    for line in ["loginctl list-sessions --no-legend", S + "journalctl -b -u greetd --no-pager | tail -15",
+                 "tail -25 /home/tester/.local/state/mux/session.log 2>&1", "systemctl is-system-running"]:
+        buf[0] = b""
+        send(f"echo '### {line}'; {line} 2>&1 | cut -c1-200; echo @@END@@\n")
+        t0 = time.time()
+        while buf[0].count(b"@@END@@\r\n") < 2 and time.time() - t0 < 40: pump(1)
+        report.write(buf[0].decode(errors="replace").replace("\r", "") + "\n"); report.flush()
+    report.close()
+    print(open(f"{out}/installed-report2.txt").read()[:9000])
 q.terminate()
 print("done; judge results from screenshots")
