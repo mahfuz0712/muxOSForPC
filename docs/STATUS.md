@@ -30,8 +30,19 @@ Install test (workflow `install-test`, `scripts/install-test.py`, run 4893967855
 48930160531 ISO): the helper partitions a blank 16 GB virtual disk (GPT, ESP + ext4), copies the system, creates the user, installs
 GRUB, and the installed disk boots to the muxOS greeter. Bugs found and fixed this way: missing `/dev/pts` in the chroot, `live-tools`
 diverting `update-initramfs`, and the live auto-login greetd config being kept on the installed system.
-Not tested: installing from the graphical installer, NVMe/real disks, Secure Boot, dual boot. The ISO on `main` must be rebuilt to
-carry the fixed helper (the install test shipped it on a virtual USB stick).
+Alongside-Windows test (`install-test` mode `alongside`, run 49010444595 on f60079b, in QEMU): a fake Windows disk (GPT, ESP,
+NTFS C: with files, recovery partition) is shrunk with ntfsresize, muxOS root is created in the freed space, the existing ESP is
+reused. Verified afterwards: Windows files still match their sha256, the ESP's `bootmgfw.efi` is unchanged, the `MUXOS` NVRAM entry
+exists, the GRUB menu has muxOS and "Windows Boot Manager" entries, and the installed system boots to the greeter and a password
+login opens a session. Bugs found this way: parted's shrink confirmation prompt, os-prober missing a Windows whose ESP is mounted
+(the helper now adds an explicit chainload entry). **The fake Windows is not a real Windows 11**: the Windows Boot Manager entry
+has not been booted, and real NTFS volumes/BitLocker/Fast Startup states are untested.
+Settings test (boot-test, run 49008885995): all pages open in the live session without errors and show real data (Ethernet from
+NetworkManager, PCI/USB devices, PipeWire output). Wi-Fi, Bluetooth, brightness, driver installs and apt installs from the pages
+have **not** been exercised (the VM has no such hardware / the test does not click them). Known layout issue: the Settings window
+extends below the dock on a 1024x640 screen.
+Not tested: installing from the graphical installer UI (only the helper is driven), NVMe/real disks, Secure Boot, a USB-stick boot.
+The ISO on `main` must be rebuilt to carry the final helper (the install test shipped it on a virtual USB stick).
 Real hardware is untested.
 
 Quick Settings: "Dark Mode" and "Do Not Disturb" store a preference only (no light theme / notification daemon exist yet);
