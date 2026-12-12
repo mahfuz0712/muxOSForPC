@@ -255,8 +255,34 @@ if [ "$MODE" = erase ]; then
     run chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi --removable --recheck
 fi
 run chroot "$TARGET" update-grub
-if [ "$DRY" = 0 ] && [ "$MODE" = alongside ]; then
-    grep -qi 'windows' "$TARGET/boot/grub/grub.cfg" && echo "NOTE Windows boot entry added to the muxOS boot menu" || echo "NOTE os-prober did not find Windows; boot it from the firmware boot menu"
+if [ "$MODE" = alongside ]; then
+    if [ "$DRY" = 1 ]; then
+        echo "DRYRUN add explicit Windows Boot Manager chainload entry if os-prober misses it"
+    elif grep -qi 'windows' "$TARGET/boot/grub/grub.cfg"; then
+        echo "NOTE Windows boot entry added to the muxOS boot menu (os-prober)"
+    elif [ -f "$TARGET/boot/efi/EFI/Microsoft/Boot/bootmgfw.efi" ]; then
+        # os-prober does not always see a Windows whose ESP is already mounted; add the entry ourselves.
+        ESP_UUID=$(blkid -s UUID -o value "$ESP")
+        if [ -n "$ESP_UUID" ]; then
+            cat > "$TARGET/etc/grub.d/41_mux_windows" <<EOW
+#!/bin/sh
+cat <<'EOG'
+menuentry "Windows Boot Manager" --class windows --class os {
+    insmod part_gpt
+    insmod fat
+    insmod chain
+    search --fs-uuid --no-floppy --set=root $ESP_UUID
+    chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+}
+EOG
+EOW
+            chmod 755 "$TARGET/etc/grub.d/41_mux_windows"
+            run chroot "$TARGET" update-grub
+            echo "NOTE Windows boot entry added to the muxOS boot menu (explicit chainload)"
+        fi
+    else
+        echo "NOTE no Windows Boot Manager found on the EFI partition; boot Windows from the firmware boot menu"
+    fi
 fi
 
 progress 96 "Cleaning up"

@@ -162,8 +162,8 @@ if got:
                  "cat /etc/greetd/config.toml"] + ([
                  S + "mount -t ntfs-3g -o ro /dev/vda2 /mnt && ls /mnt && " + " && ".join(
                      f"(cd /mnt && echo '{l}' | sha256sum -c)" for l in WIN_SUMS.splitlines() if not l.split()[-1].startswith("EFI")),
-                 S + "umount /mnt; ls /boot/efi/EFI; (cd /boot/efi && echo '" + [l for l in WIN_SUMS.splitlines() if "bootmgfw" in l][0] + "' | sha256sum -c)",
-                 "grep -i -E \"menuentry .*(windows|muxOS)\" /boot/grub/grub.cfg | cut -c1-120",
+                 S + "umount /mnt; " + S + "ls /boot/efi/EFI; " + S + "sha256sum /boot/efi/EFI/Microsoft/Boot/bootmgfw.efi; echo expected " + [l for l in WIN_SUMS.splitlines() if "bootmgfw" in l][0].split()[0],
+                 S + "grep -i -E \"menuentry .*(windows|muxOS)\" /boot/grub/grub.cfg | cut -c1-120",
                  S + "efibootmgr | head -8", S + "os-prober; echo osprober-rc=$?", "lsblk -o NAME,SIZE,FSTYPE,LABEL | head -12"] if MODE == "alongside" else []):
         buf[0] = b""
         send(f"echo '###'; {{ {line} ; }} 2>&1 | cut -c1-200; echo @@END@@\n")
