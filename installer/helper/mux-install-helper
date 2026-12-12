@@ -103,7 +103,7 @@ progress 60 "System files copied"
 # ---- configure ---------------------------------------------------------------------------------
 progress 62 "Configuring system"
 run mkdir -p "$TARGET"/{dev,proc,sys,run}
-for m in dev proc sys run; do run mount --bind "/$m" "$TARGET/$m"; done
+for m in dev dev/pts proc sys run; do run mkdir -p "$TARGET/$m"; run mount --bind "/$m" "$TARGET/$m"; done
 run mount --bind /sys/firmware/efi/efivars "$TARGET/sys/firmware/efi/efivars" 2>/dev/null || true
 
 ROOT_UUID=$( [ "$DRY" = 1 ] && echo DRY-ROOT || blkid -s UUID -o value "$ROOT" )
@@ -151,7 +151,7 @@ run chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi 
 run chroot "$TARGET" update-grub
 
 progress 96 "Cleaning up"
-for m in run sys/firmware/efi/efivars sys proc dev; do run umount -l "$TARGET/$m" 2>/dev/null || true; done
+for m in run sys/firmware/efi/efivars sys proc dev/pts dev; do run umount -l "$TARGET/$m" 2>/dev/null || true; done
 run umount "$TARGET/boot/efi"
 run umount "$TARGET"
 run sync

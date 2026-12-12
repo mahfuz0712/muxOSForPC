@@ -3,7 +3,7 @@
 and try to log in through the greeter. Usage: install-test.py <iso> <outdir>
 Outputs: <outdir>/install.log (helper output), <outdir>/shot-N.png, <outdir>/serial.log, exit code 1 on failure.
 """
-import glob, os, shutil, socket, subprocess, sys, time
+import glob, os, re, shutil, socket, subprocess, sys, time
 
 iso, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
@@ -73,14 +73,15 @@ if not wait_for("login:", 480): print("live login prompt: NOT reached"); screens
 send("muxos\n"); wait_for("Password", 20); send("live\n"); time.sleep(8); pump(3)
 cfg = '{"disk":"/dev/vda","confirmErase":"/dev/vda","hostname":"muxtest","username":"tester","fullname":"Test User","password":"muxtest1","timezone":"UTC","locale":"en_US.UTF-8","keyboard":"us"}'
 send(f"echo '{cfg}' > /tmp/c.json; ls /sys/firmware/efi | head -2; lsblk -o NAME,SIZE,TYPE | head\n"); pump(4)
-send("(sudo mux-install-helper --config /tmp/c.json > /tmp/inst.log 2>&1; echo RC=$? >> /tmp/inst.log) &\n"); pump(2)
+send("(sudo mux-install-helper --config /tmp/c.json > /tmp/inst.log 2>&1; echo RCDONE:$? >> /tmp/inst.log) &\n"); pump(2)
 t0 = time.time(); last = ""; rc = None
 while time.time() - t0 < 2400:
     buf[0] = b""
     send("echo @@T@@; tail -n 3 /tmp/inst.log | tr '\\n' '|'; echo; echo @@E@@\n"); pump(15)
     txt = buf[0].decode(errors="replace").replace("\r", "")
-    if "RC=" in txt.split("@@T@@")[-1]:
-        rc = txt.split("RC=")[-1].split("|")[0].strip()[:3]; break
+    m = re.search(r"RCDONE:(\d+)", txt.split("@@T@@")[-1])
+    if m:
+        rc = m.group(1); break
     cur = txt.split("@@T@@")[-1][:200].strip()
     if cur != last: print(int(time.time() - t0), "s:", cur.replace("\n", " "), flush=True); last = cur
 buf[0] = b""
