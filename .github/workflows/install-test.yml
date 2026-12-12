@@ -34,6 +34,6 @@ jobs:
       - name: Print screenshots as base64 JPEG
         if: always()
         run: |
-          for f in $(ls out-install/shot-*.png | tail -n 5); do
+          for f in $(ls -v out-install/shot-*.png | tail -n 5); do
             echo "=== B64 $f"; convert "$f" -resize 640x -quality 40 jpg:- | base64 -w0; echo; echo "=== END"
           done

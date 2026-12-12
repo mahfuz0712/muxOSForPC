@@ -105,6 +105,14 @@ if ok:
     click(screen[0] * 0.92, 26); time.sleep(2)                           # open again
     click(screen[0] * 0.30, screen[1] * 0.60); time.sleep(2); screenshot()  # click outside closes
     click(screen[0] * 0.39, screen[1] * 0.95); time.sleep(6); screenshot()   # dock: Files
+    # ---- Settings pages, launched from the guest shell into the running compositor ----
+    for page in ["network", "bluetooth", "sound", "power", "devices", "software", "account", "display"]:
+        buf = b""
+        send("pkill mux-settings; R=/run/user/$(id -u); W=$(ls $R | grep -E '^wayland-[0-9]+$' | head -1); "
+             f"XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W nohup mux-settings --page {page} >/tmp/settings-{page}.log 2>&1 &\n")
+        time.sleep(9); screenshot()
+        send(f"echo '### settings {page}'; cat /tmp/settings-{page}.log | cut -c1-200 | head -8; echo @@END@@\n"); pump(3)
+        report.write(buf.decode(errors="replace").replace("\r", "") + "\n"); report.flush()
 report.close()
 q.terminate()
 print(open(f"{out}/guest-report.txt").read()[:30000])
