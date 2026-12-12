@@ -24,7 +24,7 @@ else:
     def sh(c): subprocess.run(c, shell=True, check=True)
     sh(f"truncate -s 40G {disk}")
     sh(f"sudo parted -s {disk} mklabel gpt mkpart ESP fat32 1MiB 101MiB set 1 esp on "
-       f"mkpart 'Basic data partition' ntfs 101MiB 36000MiB mkpart Recovery ntfs 36000MiB 36800MiB set 3 msftres on")
+       f"mkpart BasicData ntfs 101MiB 36000MiB mkpart Recovery ntfs 36000MiB 36800MiB set 3 msftres on")
     dev = subprocess.check_output(f"sudo losetup -fP --show {disk}", shell=True, text=True).strip()
     try:
         sh(f"sudo mkfs.vfat -F32 -n SYSTEM {dev}p1"); sh(f"sudo mkntfs -Q -L Windows {dev}p2"); sh(f"sudo mkntfs -Q -L Recovery {dev}p3")
