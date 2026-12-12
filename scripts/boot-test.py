@@ -108,7 +108,7 @@ if ok:
     # ---- Settings pages, launched from the guest shell into the running compositor ----
     for page in ["network", "bluetooth", "sound", "power", "devices", "software", "account", "display"]:
         buf = b""
-        send("pkill mux-settings; R=/run/user/$(id -u); W=$(ls $R | grep -E '^wayland-[0-9]+$' | head -1); "
+        send("pkill mux-settings; R=/run/user/$(id -u); W=mux-wayland-0; "
              f"XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W nohup mux-settings --page {page} >/tmp/settings-{page}.log 2>&1 &\n")
         time.sleep(9); screenshot()
         send(f"echo '### settings {page}'; cat /tmp/settings-{page}.log | cut -c1-200 | head -8; echo @@END@@\n"); pump(3)
