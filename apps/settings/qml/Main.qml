@@ -16,8 +16,15 @@ Window {
 
     readonly property var pages: [
         { id: "appearance", name: "Appearance", icon: "palette", url: "pages/AppearancePage.qml" },
+        { id: "display",    name: "Display",    icon: "display", url: "pages/DisplayPage.qml" },
+        { id: "network",    name: "Network",    icon: "wifi",    url: "pages/NetworkPage.qml" },
+        { id: "bluetooth",  name: "Bluetooth",  icon: "bluetooth", url: "pages/BluetoothPage.qml" },
         { id: "sound",      name: "Sound",      icon: "sound",   url: "pages/SoundPage.qml" },
+        { id: "input",      name: "Mouse & Touchpad", icon: "keyboard", url: "pages/InputPage.qml" },
         { id: "power",      name: "Power & Lock", icon: "power", url: "pages/PowerPage.qml" },
+        { id: "devices",    name: "Devices & Drivers", icon: "wrench", url: "pages/DevicesPage.qml" },
+        { id: "software",   name: "Software",   icon: "store",   url: "pages/SoftwarePage.qml" },
+        { id: "account",    name: "Account",    icon: "user",    url: "pages/AccountPage.qml" },
         { id: "about",      name: "About",      icon: "info",    url: "pages/AboutPage.qml" }
     ]
     property int current: 0
@@ -42,9 +49,14 @@ Window {
         HudFrame {
             Layout.fillHeight: true
             Layout.preferredWidth: win.compact ? 64 : 220
-            Column {
+            Flickable {
                 anchors.fill: parent
                 anchors.margins: 8
+                contentHeight: sideCol.implicitHeight
+                clip: true
+            Column {
+                id: sideCol
+                width: parent.width
                 spacing: 4
                 Repeater {
                     model: win.pages
@@ -75,6 +87,7 @@ Window {
                     }
                 }
             }
+            }
         }
 
         HudFrame {
@@ -91,8 +104,19 @@ Window {
                     id: loader
                     width: parent.width
                     source: win.pages[win.current].url
+                    onLoaded: if (item && item.pickFileRequested) item.pickFileRequested.connect(win.pickFile)
                 }
             }
         }
+    }
+
+    // Pages ask for a file with: pickFileRequested(function (path) { ... })
+    property var pickCallback: null
+    function pickFile(cb) { pickCallback = cb; picker.show("", "") }
+    FilePicker {
+        id: picker
+        mode: "open"
+        nameFilters: ["*.deb"]
+        onAccepted: (path) => { if (win.pickCallback) win.pickCallback(path) }
     }
 }

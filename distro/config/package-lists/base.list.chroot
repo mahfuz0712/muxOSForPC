@@ -19,3 +19,8 @@ firefox-esr
 bluez
 power-profiles-daemon
 upower
+pciutils
+usbutils
+fwupd
+curl
+ca-certificates

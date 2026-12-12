@@ -6,4 +6,4 @@ Icon=preferences-system
 Terminal=false
 Type=Application
 Categories=Settings;
-Keywords=preferences;wallpaper;lock;sound;power;about;
+Keywords=preferences;wallpaper;lock;sound;power;about;network;wifi;bluetooth;drivers;software;apt;account;

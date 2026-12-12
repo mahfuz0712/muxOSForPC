@@ -249,11 +249,23 @@ void QuickSettings::readPowerProfiles()
             m_ppService = QString::fromLatin1(c.svc);
             m_ppPath = QString::fromLatin1(c.path);
             m_ppIface = QString::fromLatin1(c.iface);
-            m_powerSaver = v.toString() == QLatin1String("power-saver");
+            m_profile = v.toString();
+            m_powerSaver = m_profile == QLatin1String("power-saver");
             return;
         }
     }
     m_powerSaver = false;
+    m_profile.clear();
+}
+
+bool QuickSettings::setPowerProfile(const QString &profile)
+{
+    if (!powerSaverAvailable()) return false;
+    if (profile != QLatin1String("power-saver") && profile != QLatin1String("balanced") && profile != QLatin1String("performance")) return false;
+    const bool ok = setProp(m_ppService, m_ppPath, m_ppIface, QStringLiteral("ActiveProfile"), profile);
+    readPowerProfiles();
+    emit changed();
+    return ok && m_profile == profile;
 }
 
 void QuickSettings::setPowerSaver(bool on)

@@ -35,6 +35,8 @@ qt_add_qml_module(mux
         cpp/QuickSettings.h     cpp/QuickSettings.cpp
         cpp/SystemInfo.h        cpp/SystemInfo.cpp
         cpp/ProcessLauncher.h   cpp/ProcessLauncher.cpp
+        cpp/Proc.h              cpp/Proc.cpp
+        cpp/XmrId.h             cpp/XmrId.cpp
         cpp/SessionActions.h    cpp/SessionActions.cpp
         cpp/FileOps.h           cpp/FileOps.cpp
         cpp/DesktopEntryModel.h cpp/DesktopEntryModel.cpp

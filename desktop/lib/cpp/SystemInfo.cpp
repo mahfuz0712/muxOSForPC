@@ -1,3 +1,4 @@
+#include <QStandardPaths>
 #include "SystemInfo.h"
 
 #include <QFile>
@@ -74,3 +75,8 @@ QString SystemInfo::userName() const
 bool SystemInfo::liveSession() const { return QFileInfo::exists(QStringLiteral("/run/live/medium")); }
 
 } // namespace Mux
+
+bool Mux::SystemInfo::hasProgram(const QString &program) const
+{
+    return !QStandardPaths::findExecutable(program).isEmpty();
+}

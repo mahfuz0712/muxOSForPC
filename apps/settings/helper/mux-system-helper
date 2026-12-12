@@ -1,0 +1,81 @@
+#!/bin/bash
+# mux-system-helper — root helper for muxOS Settings / Software (run through pkexec).
+# Only fixed actions with validated arguments; it never runs a command line given by the caller.
+#
+#   mux-system-helper apt-update
+#   mux-system-helper apt-upgrade
+#   mux-system-helper apt-install <package>...
+#   mux-system-helper apt-remove  <package>...
+#   mux-system-helper deb-install <file.deb>
+#   mux-system-helper driver-install <package>...      (whitelisted firmware/driver packages)
+#   mux-system-helper firmware-update                  (fwupd)
+#   mux-system-helper enable-nonfree-firmware
+#
+# Output lines: free text, then "RESULT ok" or "ERROR <why>" on failure.
+set -uo pipefail
+exec </dev/null
+export DEBIAN_FRONTEND=noninteractive LC_ALL=C
+APT=(apt-get -y -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef)
+
+fail() { echo "ERROR $*"; exit 1; }
+[ "$(id -u)" -eq 0 ] || fail "must run as root"
+ACTION="${1:-}"; shift || true
+
+PKG_RE='^[a-z0-9][a-z0-9+.-]{0,100}$'
+check_pkgs() {
+    [ "$#" -ge 1 ] && [ "$#" -le 40 ] || fail "give between 1 and 40 package names"
+    local p
+    for p in "$@"; do [[ "$p" =~ $PKG_RE ]] || fail "invalid package name: $p"; done
+}
+
+DRIVER_WHITELIST=" firmware-linux firmware-linux-nonfree firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros \
+firmware-brcm80211 firmware-amd-graphics firmware-intel-graphics firmware-intel-misc firmware-intel-sound firmware-sof-signed firmware-mediatek \
+firmware-nvidia-graphics nvidia-driver nvidia-open-kernel-dkms bluez-firmware fwupd intel-microcode amd64-microcode "
+
+enable_nonfree() {
+    local f changed=0
+    for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list; do
+        [ -f "$f" ] || continue
+        if grep -Eq '^deb .*debian' "$f" && ! grep -E '^deb .*debian' "$f" | grep -q non-free-firmware; then
+            sed -i -E '/^deb .*debian/{/non-free-firmware/!s/$/ contrib non-free non-free-firmware/}' "$f"; changed=1
+        fi
+    done
+    for f in /etc/apt/sources.list.d/*.sources; do
+        [ -f "$f" ] || continue
+        if grep -qi 'debian' "$f" && ! grep -q 'non-free-firmware' "$f"; then
+            sed -i -E 's/^(Components:.*)$/\1 contrib non-free non-free-firmware/' "$f"; changed=1
+        fi
+    done
+    [ "$changed" = 1 ] && echo "Enabled the contrib, non-free and non-free-firmware archive areas" || echo "Archive areas already enabled"
+}
+
+case "$ACTION" in
+    apt-update)   "${APT[@]}" update ;;
+    apt-upgrade)  "${APT[@]}" dist-upgrade ;;
+    apt-install)  check_pkgs "$@"; "${APT[@]}" install -- "$@" ;;
+    apt-remove)   check_pkgs "$@"; "${APT[@]}" remove -- "$@" ;;
+    deb-install)
+        F="${1:-}"
+        [[ "$F" == *.deb ]] && [ -f "$F" ] && [ -r "$F" ] || fail "not a readable .deb file"
+        dpkg-deb --info "$F" >/dev/null 2>&1 || fail "not a valid Debian package"
+        D=$(mktemp -d /var/tmp/mux-deb.XXXXXX); chmod 755 "$D"
+        cp -- "$F" "$D/package.deb"; chmod 644 "$D/package.deb"
+        "${APT[@]}" install "$D/package.deb"; rc=$?
+        rm -rf "$D"; [ $rc -eq 0 ] || exit $rc ;;
+    driver-install)
+        check_pkgs "$@"
+        for p in "$@"; do case "$DRIVER_WHITELIST" in *" $p "*) ;; *) fail "package not allowed as a driver: $p" ;; esac; done
+        if [ -z "$(apt-cache policy "$1" 2>/dev/null | sed -n 's/^ *Candidate: *//p' | grep -v '(none)')" ]; then
+            enable_nonfree; "${APT[@]}" update
+        fi
+        "${APT[@]}" install -- "$@" ;;
+    firmware-update)
+        command -v fwupdmgr >/dev/null || fail "fwupd is not installed (install it from Software, then try again)"
+        fwupdmgr refresh --force || true
+        fwupdmgr update -y --no-reboot-check ;;
+    enable-nonfree-firmware) enable_nonfree ;;
+    *) fail "unknown action: $ACTION" ;;
+esac
+rc=$?
+if [ $rc -eq 0 ]; then echo "RESULT ok"; else echo "ERROR the command failed (exit code $rc)"; fi
+exit $rc

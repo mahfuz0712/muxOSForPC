@@ -36,6 +36,7 @@ class QuickSettings : public QObject
 
     Q_PROPERTY(bool powerSaverAvailable READ powerSaverAvailable NOTIFY changed)
     Q_PROPERTY(bool powerSaver READ powerSaver NOTIFY changed)
+    Q_PROPERTY(QString powerProfile READ powerProfile NOTIFY changed)   // power-saver | balanced | performance | ""
 
     Q_PROPERTY(bool autoRotateAvailable READ autoRotateAvailable NOTIFY changed)
 
@@ -62,6 +63,7 @@ public:
 
     bool powerSaverAvailable() const { return !m_ppService.isEmpty(); }
     bool powerSaver() const { return m_powerSaver; }
+    QString powerProfile() const { return m_profile; }
 
     bool autoRotateAvailable() const { return m_autoRotate; }
 
@@ -78,6 +80,8 @@ public:
     Q_INVOKABLE void setAirplane(bool on);
     Q_INVOKABLE void setBrightness(int percent);
     Q_INVOKABLE void setPowerSaver(bool on);
+    /// profile: power-saver | balanced | performance. Returns false when the daemon refuses (e.g. no performance mode).
+    Q_INVOKABLE bool setPowerProfile(const QString &profile);
 
 signals:
     void changed();
@@ -109,6 +113,7 @@ private:
 
     QString m_ppService, m_ppPath, m_ppIface;
     bool m_powerSaver = false;
+    QString m_profile;
 
     bool m_autoRotate = false;
 

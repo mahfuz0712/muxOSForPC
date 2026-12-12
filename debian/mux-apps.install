@@ -8,3 +8,5 @@ usr/share/applications/mux-terminal.desktop
 usr/share/applications/mux-notepad.desktop
 usr/share/applications/mux-calculator.desktop
 usr/share/applications/mux-settings.desktop
+usr/bin/mux-system-helper
+usr/share/polkit-1/actions/org.muxos.system-helper.policy

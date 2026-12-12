@@ -117,14 +117,8 @@ bool ProcessLauncher::openBrowser()
 
 bool ProcessLauncher::openSoftwareStore()
 {
-    // Native MUX store is on the roadmap; use whatever package GUI is installed.
-    static const char *candidates[] = {"gnome-software", "plasma-discover", "synaptic-pkexec", "synaptic"};
-    for (const char *c : candidates) {
-        if (!QStandardPaths::findExecutable(QString::fromLatin1(c)).isEmpty())
-            return startDetached(QString::fromLatin1(c), {});
-    }
-    return startDetached(QStringLiteral("mux-terminal"), {QStringLiteral("-e"), QStringLiteral("sudo"),
-                                                           QStringLiteral("apt"), QStringLiteral("update")});
+    // The muxOS software page (apt through the polkit helper) lives in Settings.
+    return openSettings(QStringLiteral("software"));
 }
 
 } // namespace Mux

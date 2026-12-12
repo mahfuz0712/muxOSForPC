@@ -41,14 +41,16 @@ Description: MUX desktop environment for muxOS
 
 Package: mux-apps
 Architecture: amd64
-Depends: ${shlibs:Depends}, ${misc:Depends}, mux-desktop (= ${binary:Version})
+Depends: ${shlibs:Depends}, ${misc:Depends}, mux-desktop (= ${binary:Version}),
+ polkitd, pkexec, apt, dpkg, pciutils, usbutils
+Recommends: network-manager, bluez, power-profiles-daemon, fwupd
 Description: MUX core applications
  Files, Terminal, Notepad, Calculator and Settings written for the MUX desktop.
 
 Package: mux-installer
 Architecture: amd64
 Depends: ${shlibs:Depends}, ${misc:Depends}, mux-desktop (= ${binary:Version}),
- jq, parted, dosfstools, e2fsprogs, squashfs-tools, util-linux, udev, polkitd, pkexec,
+ jq, parted, dosfstools, ntfs-3g, os-prober, e2fsprogs, squashfs-tools, util-linux, udev, polkitd, pkexec,
  grub-efi-amd64, efibootmgr
 Description: Graphical installer for muxOS
  Installs the live system onto a disk (v0.1: erase-disk, UEFI only).

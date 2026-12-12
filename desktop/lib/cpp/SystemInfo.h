@@ -33,6 +33,8 @@ public:
     QString userName() const;
     QString architecture() const;
     bool liveSession() const;
+    /// True when `program` is found in PATH.
+    Q_INVOKABLE bool hasProgram(const QString &program) const;
 
 private:
     QString m_osName;
