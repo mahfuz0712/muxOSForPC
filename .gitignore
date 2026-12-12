@@ -28,3 +28,4 @@ debian/tmp/
 *.deb
 *.buildinfo
 *.changes
+__pycache__/
