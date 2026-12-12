@@ -13,7 +13,11 @@ Legend: **Written** = code is in the repo. **Built** = compiled successfully. **
 | live-build ISO definition | yes | **yes (CI, ~1.2 GiB)** | **boots in QEMU/UEFI** |
 | GitHub Actions workflows | yes | CI green on main; Build ISO: see below | - |
 | Quick Settings panel (UI + D-Bus backend) | yes | **yes (CI)** | **partly: in QEMU the panel opens, Escape and outside-click close it, Wi-Fi/Bluetooth/brightness show Unavailable (no such devices), volume shows; real hardware untested** |
-| Boot manager, Recovery Environment, Media Creation Tool | **planned only** ([platform/](platform/)) | - | - |
+| Installer: alongside Windows (shrink NTFS, shared ESP, os-prober) | yes | yes (CI) | see "Alongside-Windows test" below |
+| Settings: Network, Bluetooth, Display, Sound, Power modes, Devices & Drivers, Software, Account/XMR ID | yes | **yes (CI, QML smoke test)** | see "Settings test" below; real Wi-Fi/Bluetooth/drivers untested |
+| Mouse & Touchpad settings | yes (stored) | yes | **not applied by the compositor yet** |
+| Boot manager, Recovery Environment | **planned only** ([platform/](platform/)) | - | - |
+| Media Creation Tool | separate repo `muxMediaCreationTool` (Phase 2; USB writing still disabled there) | - | - |
 
 Known limitations: no XWayland (X11-only apps will not start); KMS (`eglfs`) session needs video/render/input group
 access and is the biggest hardware risk; installer erases a whole disk only (UEFI only); Secure Boot is not supported
