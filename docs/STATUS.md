@@ -6,9 +6,9 @@ Legend: **Written** = code is in the repo. **Built** = compiled successfully. **
 |---|---|---|---|
 | Mux QML module, HUD widgets | yes | **yes (CI)** | unit tests pass (CI) |
 | muxwm compositor + shell | yes | **yes (CI)** | no |
-| greetd greeter, lock screen, PAM | yes | no | greeter not exercised yet (live ISO auto-logs in) |
+| greetd greeter, PAM login | yes | yes (CI) | **greeter shown on an installed system in QEMU; wrong password shows an error, right password opens the desktop**. Lock screen not exercised yet |
 | Files, Terminal, Notepad, Calculator, Settings | yes | **yes (CI)** | no |
-| Installer UI + helper | yes | **yes (CI)** | helper dry-run only (`--dry-run`, plus argument-safety checks) |
+| Installer UI + helper | yes | **yes (CI)** | **helper tested in QEMU (UEFI): installs to a blank virtual disk, the installed system boots, `systemctl` reports `running`, login works.** The installer *UI* itself has not been clicked through |
 | Debian packaging | yes | yes (CI) | installed in the live ISO, which booted in QEMU |
 | live-build ISO definition | yes | **yes (CI, ~1.2 GiB)** | **boots in QEMU/UEFI** |
 | GitHub Actions workflows | yes | CI green on main; Build ISO: see below | - |
@@ -22,6 +22,12 @@ or claimed.
 QEMU boot test (CI job `boot-test`, UEFI/OVMF, software rendering, run 48780821349 on 488a5c7): the live ISO builds and boots,
 auto-logs in as `muxos`, muxwm starts on KMS, desktop/panel/dock/launcher icons render, Quick Settings opens and closes,
 Files opens from the dock. Greeter/lock screen, installer-to-disk and a second boot of an installed system are **not yet tested**.
+Install test (workflow `install-test`, `scripts/install-test.py`, run 48939678557 on 5bc876a, helper from the repo run against the
+48930160531 ISO): the helper partitions a blank 16 GB virtual disk (GPT, ESP + ext4), copies the system, creates the user, installs
+GRUB, and the installed disk boots to the muxOS greeter. Bugs found and fixed this way: missing `/dev/pts` in the chroot, `live-tools`
+diverting `update-initramfs`, and the live auto-login greetd config being kept on the installed system.
+Not tested: installing from the graphical installer, NVMe/real disks, Secure Boot, dual boot. The ISO on `main` must be rebuilt to
+carry the fixed helper (the install test shipped it on a virtual USB stick).
 Real hardware is untested.
 
 Quick Settings: "Dark Mode" and "Do Not Disturb" store a preference only (no light theme / notification daemon exist yet);
