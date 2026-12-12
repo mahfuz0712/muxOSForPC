@@ -138,14 +138,16 @@ progress 70 "Removing live-session packages"
 # Installed systems must not auto-login the live user or keep live-boot hooks.
 # live-tools diverts /usr/sbin/update-initramfs (it turns it into a no-op on a live system), so it goes too.
 run timeout 600 chroot "$TARGET" apt-get -y -o Dpkg::Options::=--force-confold purge \
-    live-boot live-boot-initramfs-tools live-config live-config-systemd live-tools || true
+    live-boot live-boot-initramfs-tools live-config live-config-systemd live-tools live-boot-doc live-config-doc || true
 if [ "$DRY" = 0 ] && chroot "$TARGET" dpkg-divert --list 2>/dev/null | grep -q 'update-initramfs'; then
     chroot "$TARGET" dpkg-divert --quiet --remove --rename /usr/sbin/update-initramfs || true
 fi
 if [ "$DRY" = 1 ]; then
     echo "DRYRUN restore /etc/greetd/config.toml without initial_session"
 else
-    install -D -m 644 "$TARGET/usr/share/mux/session/greetd-config.toml" "$TARGET/etc/greetd/config.toml" 2>/dev/null || true
+    GREETD_EX="$TARGET/usr/share/doc/mux-desktop/examples/greetd-config.toml"
+    [ -r "$GREETD_EX" ] || fail "greetd example config missing in the installed system ($GREETD_EX)"
+    install -D -m 644 "$GREETD_EX" "$TARGET/etc/greetd/config.toml"
     rm -f "$TARGET/etc/polkit-1/rules.d/49-muxos-live.rules"
 fi
 
