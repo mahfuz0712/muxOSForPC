@@ -23,7 +23,11 @@ jobs:
           run-id: ${{ inputs.run_id }}
           github-token: ${{ github.token }}
       - name: Install QEMU + OVMF
-        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf imagemagick socat tesseract-ocr
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf imagemagick socat tesseract-ocr xorriso
+      - name: Show the boot menus written into the ISO
+        run: |
+          xorriso -osirrox on -indev iso/*.iso -extract /boot/grub/grub.cfg /tmp/grub.cfg 2>/dev/null && echo '--- boot/grub/grub.cfg' && cat /tmp/grub.cfg
+          xorriso -osirrox on -indev iso/*.iso -extract /isolinux/live.cfg /tmp/live.cfg 2>/dev/null && echo '--- isolinux/live.cfg' && cat /tmp/live.cfg || true
       - name: Boot ISO and run guest diagnostics
         env:
           USB: ${{ inputs.usb }}

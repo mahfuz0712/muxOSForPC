@@ -112,9 +112,12 @@ if ok:
         buf = b""
         send("pkill mux-settings; R=/run/user/$(id -u); W=mux-wayland-0; "
              f"XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W nohup mux-settings --page {page} >/tmp/settings-{page}.log 2>&1 &\n")
-        time.sleep(9); screenshot()
+        time.sleep(13 if page == 'display' else 9); screenshot()
         send(f"echo '### settings {page}'; cat /tmp/settings-{page}.log | cut -c1-200 | head -8; echo @@END@@\n"); pump(3)
         report.write(buf.decode(errors="replace").replace("\r", "") + "\n"); report.flush()
+# ---- window manager: Meta+Up maximizes, Meta+Left / Meta+Right tile (active window = the last Settings page) ----
+for k in ["meta_l-up", "meta_l-left", "meta_l-right"]:
+    mon("sendkey " + k); time.sleep(4); screenshot()
 report.close()
 q.terminate()
 print(open(f"{out}/guest-report.txt").read()[:30000])

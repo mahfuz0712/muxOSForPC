@@ -50,12 +50,21 @@ Item {
     }
 
     // A window that opens bigger than the work area (between top bar and dock) is shrunk to fit.
+    property bool fitted: false
+    onHeightChanged: if (!fitted && height > 150) fitTimer.restart()
     Timer {
         id: fitTimer
-        interval: 400
+        interval: 250
         onTriggered: {
-            if (!frame.toplevel || frame.snapped)
+            if (!frame.toplevel || frame.snapped) {
+                frame.fitted = true
                 return
+            }
+            if (frame.height < 150) {
+                fitTimer.restart()      // the client has not drawn its first frame yet
+                return
+            }
+            frame.fitted = true
             const maxW = frame.shell.width - 40
             const maxH = frame.shell.workHeight - 8
             if (frame.width > maxW || frame.height > maxH) {
