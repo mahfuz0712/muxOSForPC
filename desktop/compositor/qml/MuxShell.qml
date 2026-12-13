@@ -18,8 +18,8 @@ Item {
 
     readonly property int panelHeight: Theme.panelHeight
     // The area windows may use: below the top bar, above the dock.
-    readonly property int workTop: panelHeight + 4
-    readonly property int workBottom: height - 90
+    readonly property int workTop: panelHeight + 12
+    readonly property int workBottom: height - 96
     readonly property int workHeight: workBottom - workTop
     property var activeFrame: null          // the focused WindowFrame
     property var snapPreview: null          // { kind, x, y, width, height } while a window is dragged to an edge

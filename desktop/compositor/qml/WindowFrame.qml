@@ -88,6 +88,22 @@ Item {
     // Put the window into one of the shell's zones: "max", "left", "right", "tl", "tr", "bl", "br", "l23", "r13", "l13", "c13".
     Timer { id: dbgTimer; interval: 1500; property string what: ""
         onTriggered: console.warn("WM: after " + what + " frame=" + frame.x + "," + frame.y + " " + frame.width + "x" + frame.height + " maximized=" + frame.maximized + " tile=" + frame.tile) }
+    // Something in the Wayland shell moves a frame to y=0 when its maximized state changes; keep the zone position.
+    property point wantPos: Qt.point(0, 0)
+    Timer {
+        id: posTimer
+        interval: 120
+        repeat: true
+        property int ticks: 0
+        onTriggered: {
+            if (frame.snapped && (frame.x !== frame.wantPos.x || frame.y !== frame.wantPos.y)) {
+                console.warn("WM: position was moved to " + frame.x + "," + frame.y + "; restoring")
+                frame.x = frame.wantPos.x
+                frame.y = frame.wantPos.y
+            }
+            if (++ticks > 12) stop()
+        }
+    }
     function snap(kind) {
         if (!toplevel)
             return
@@ -100,6 +116,9 @@ Item {
         }
         x = r.x
         y = r.y
+        wantPos = Qt.point(r.x, r.y)
+        posTimer.ticks = 0
+        posTimer.restart()
         const sz = Qt.size(Math.max(160, r.width - 2 * bw), Math.max(100, r.height - titleH - bw))
         if (kind === "max") {
             toplevel.sendMaximized(sz)
