@@ -118,6 +118,9 @@ if ok:
 # ---- window manager: Meta+Up maximizes, Meta+Left / Meta+Right tile (active window = the last Settings page) ----
 for k in ["meta_l-up", "meta_l-left", "meta_l-right"]:
     mon("sendkey " + k); time.sleep(4); screenshot()
+buf = b""
+send("echo '### WM log'; sudo -n journalctl -b --no-pager 2>/dev/null | grep -a 'WM:' | tail -20 | cut -c1-220; echo @@END@@\n"); pump(4)
+report.write(buf.decode(errors="replace").replace("\r", "") + "\n")
 report.close()
 q.terminate()
 print(open(f"{out}/guest-report.txt").read()[:30000])

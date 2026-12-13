@@ -86,10 +86,14 @@ Item {
     }
 
     // Put the window into one of the shell's zones: "max", "left", "right", "tl", "tr", "bl", "br", "l23", "r13", "l13", "c13".
+    Timer { id: dbgTimer; interval: 1500; property string what: ""
+        onTriggered: console.warn("WM: after " + what + " frame=" + frame.x + "," + frame.y + " " + frame.width + "x" + frame.height + " maximized=" + frame.maximized + " tile=" + frame.tile) }
     function snap(kind) {
         if (!toplevel)
             return
         const r = shell.zoneRect(kind)
+        console.warn("WM: snap " + kind + " rect=" + r.x + "," + r.y + " " + r.width + "x" + r.height + " from y=" + y)
+        dbgTimer.what = kind; dbgTimer.restart()
         if (!snapped) {
             restorePos = Qt.point(x, y)
             restoreSize = Qt.size(surfaceItem.width, surfaceItem.height)
@@ -128,8 +132,8 @@ Item {
 
     Connections {
         target: frame.toplevel
-        function onSetMaximized() { if (!frame.maximized) frame.snap("max") }
-        function onUnsetMaximized() { if (frame.snapped) frame.unsnap() }
+        function onSetMaximized() { console.warn("WM: client set-maximized"); if (!frame.maximized) frame.snap("max") }
+        function onUnsetMaximized() { console.warn("WM: client unset-maximized"); if (frame.snapped) frame.unsnap() }
         function onSetMinimized() { frame.shell.surfaces.setProperty(frame.index, "minimized", true) }
     }
 
