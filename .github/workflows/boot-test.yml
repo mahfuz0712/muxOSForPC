@@ -7,6 +7,9 @@ on:
       run_id:
         description: "Build ISO run id whose muxos-iso artifact to test"
         required: true
+      usb:
+        description: "1 = attach the ISO as a USB stick (raw copy, like a written pendrive) instead of a CD"
+        default: "0"
 
 jobs:
   boot-test:
@@ -22,6 +25,8 @@ jobs:
       - name: Install QEMU + OVMF
         run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf imagemagick socat tesseract-ocr
       - name: Boot ISO and run guest diagnostics
+        env:
+          USB: ${{ inputs.usb }}
         run: scripts/boot-test.py iso/*.iso out-boot
       - name: Print the last screenshots as base64 JPEG
         if: always()

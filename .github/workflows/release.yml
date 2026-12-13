@@ -1,0 +1,42 @@
+name: Release ISO
+
+# Publish the ISO of a finished "Build ISO" run as a GitHub Release (ISO + .sha256).
+# Run it by hand after the boot-test and install-test of that run were green.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Build ISO run id whose muxos-iso artifact to publish"
+        required: true
+      tag:
+        description: "Release tag, e.g. v0.1.0-alpha1"
+        required: true
+      prerelease:
+        description: "Mark as pre-release"
+        default: "true"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: muxos-iso
+          path: iso
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify checksum
+        run: cd iso && sha256sum -c *.sha256 && ls -lh
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          PRE: ${{ inputs.prerelease }}
+        run: |
+          flag=""; [ "$PRE" = "true" ] && flag="--prerelease"
+          gh release create "$TAG" iso/*.iso iso/*.sha256 --repo "$GITHUB_REPOSITORY" $flag \
+            --title "muxOS $TAG" \
+            --notes "Debian 13 based live/installer ISO (x86_64, UEFI). Early alpha: tested in QEMU only, not on real hardware. Secure Boot must be off. Write to USB as a raw image (iso-hybrid): MUX Media Creation Tool, Rufus in DD mode, or balenaEtcher. Verify with the .sha256 file. See docs/STATUS.md."

@@ -16,7 +16,9 @@ print("accel", accel, flush=True)
 for p in ("/tmp/qmon.sock", "/tmp/qser.sock", "/tmp/qqmp.sock"):
     if os.path.exists(p): os.unlink(p)
 q = subprocess.Popen(["qemu-system-x86_64", "-machine", f"q35,accel={accel}", "-m", "4096", "-smp", "2",
-    "-drive", f"if=pflash,format=raw,readonly=on,file={ovmf}", "-cdrom", iso, "-boot", "d",
+    "-drive", f"if=pflash,format=raw,readonly=on,file={ovmf}",
+    *(["-device", "qemu-xhci,id=usbx", "-drive", f"if=none,id=stick,format=raw,readonly=on,file={iso}",
+       "-device", "usb-storage,bus=usbx.0,drive=stick,bootindex=1"] if os.environ.get("USB") == "1" else ["-cdrom", iso, "-boot", "d"]),
     "-vga", "virtio", "-display", "none", "-device", "qemu-xhci", "-device", "usb-tablet",
     "-qmp", "unix:/tmp/qqmp.sock,server,nowait",
     "-serial", "unix:/tmp/qser.sock,server,nowait", "-monitor", "unix:/tmp/qmon.sock,server,nowait"])
