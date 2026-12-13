@@ -35,3 +35,10 @@ that the filesystem types are NTFS and FAT, that the ESP has the EFI GUID, and t
 ## Tested
 
 See [STATUS.md](STATUS.md) for what has actually been run (QEMU only; no real hardware).
+
+## Getting the ISO onto a USB stick
+
+The ISO is iso-hybrid: a raw copy to the whole USB device boots (UEFI). Until the MUX Media Creation Tool can write
+(see the `muxMediaCreationTool` repo), use Rufus in **DD Image mode**, balenaEtcher, or on Linux
+`sudo dd if=muxos-*.iso of=/dev/sdX bs=4M conv=fsync status=progress` (double-check `sdX`, it is erased).
+Verify the download first with the `.sha256` file. Publishing is done by the manual `Release ISO` workflow.

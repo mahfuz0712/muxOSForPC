@@ -41,7 +41,9 @@ Settings test (boot-test, run 49008885995): all pages open in the live session w
 NetworkManager, PCI/USB devices, PipeWire output). Wi-Fi, Bluetooth, brightness, driver installs and apt installs from the pages
 have **not** been exercised (the VM has no such hardware / the test does not click them). Known layout issue: the Settings window
 extends below the dock on a 1024x640 screen.
-Not tested: installing from the graphical installer UI (only the helper is driven), NVMe/real disks, Secure Boot, a USB-stick boot.
+USB-stick boot (boot-test with `usb=1`, run 49072782863): the ISO attached to QEMU as a raw USB mass-storage disk (what a written
+pendrive looks like) boots UEFI, auto-logs in and shows the desktop. A real pendrive on real firmware is untested.
+Not tested: installing from the graphical installer UI (only the helper is driven), NVMe/real disks, Secure Boot.
 The ISO on `main` must be rebuilt to carry the final helper (the install test shipped it on a virtual USB stick).
 Real hardware is untested.
 
