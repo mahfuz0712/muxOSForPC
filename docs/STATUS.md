@@ -49,3 +49,16 @@ Real hardware is untested.
 
 Quick Settings: "Dark Mode" and "Do Not Disturb" store a preference only (no light theme / notification daemon exist yet);
 Auto-Rotate only shows on devices with an accelerometer and is not functional. See [HARDWARE.md](HARDWARE.md).
+
+## Round 3 (after the first VirtualBox test, ISO run 49143498314)
+
+Checked in QEMU (CI): boot menu (Live Mode / Graphical Install / Advanced Options, UEFI and BIOS menus written into the ISO),
+window zones (maximize, left/right tile keep the position between top bar and dock), Display/Appearance pages, Files and Settings
+open, installed system (erase mode) still boots to the greeter with the software-rendered cage greeter and logs in.
+**Not verified**: the VirtualBox graphics crash fix itself (cause: cage/wlroots dmabuf import; the greeter now uses pixman +
+Qt software rendering), audio output on real sound cards (ALSA mixers are unmuted at login, firmware packages added), the
+first-boot `apt-get update` service, zram/earlyoom effect on speed, resolution/refresh/scale changes (written to a KMS config at
+sign-in, not yet observed), the "Graphical Install" entry opening the installer, mouse-drag resize and snap layouts (keyboard
+snapping verified, mouse not).
+Known open: touchpad gestures and Mouse & Touchpad settings are not applied; no colour calibration; the live ISO still carries a
+`console=ttyS0` boot parameter used by the tests; zApps Store is the apt front end until its catalogue is defined.
