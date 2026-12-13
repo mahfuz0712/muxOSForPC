@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import Mux
 
 // MUX design language tokens. Everything visual in muxOS reads from here.
 QtObject {
