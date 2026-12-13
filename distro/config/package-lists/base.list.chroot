@@ -24,3 +24,12 @@ usbutils
 fwupd
 curl
 ca-certificates
+alsa-utils
+alsa-ucm-conf
+firmware-sof-signed
+firmware-intel-sound
+zram-tools
+earlyoom
+git
+vim-tiny
+less

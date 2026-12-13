@@ -21,9 +21,13 @@ Item {
     readonly property int bw: ssd ? 2 : 0
     readonly property bool active: !minimized && zOrder === shell.zTop
 
+    // snapped = maximized or tiled to a screen zone; the size before is kept to restore it
     property bool maximized: false
+    property string tile: ""
+    readonly property bool snapped: maximized || tile !== ""
     property point restorePos: Qt.point(0, 0)
     property size restoreSize: Qt.size(0, 0)
+    property bool showFlyout: false
 
     width: surfaceItem.width + 2 * bw
     height: surfaceItem.height + titleH + bw
@@ -32,34 +36,91 @@ Item {
 
     Component.onCompleted: {
         x = 140 + (index % 8) * 34
-        y = shell.panelHeight + 40 + (index % 8) * 34
+        y = shell.workTop + 24 + (index % 8) * 34
         shell.raiseWindow(index)
+        fitTimer.start()
+    }
+    Component.onDestruction: if (shell.activeFrame === frame) shell.activeFrame = null
+
+    onActiveChanged: {
+        if (active) {
+            surfaceItem.takeFocus()
+            shell.activeFrame = frame
+        }
     }
 
-    onActiveChanged: if (active) surfaceItem.takeFocus()
+    // A window that opens bigger than the work area (between top bar and dock) is shrunk to fit.
+    Timer {
+        id: fitTimer
+        interval: 400
+        onTriggered: {
+            if (!frame.toplevel || frame.snapped)
+                return
+            const maxW = frame.shell.width - 40
+            const maxH = frame.shell.workHeight - 8
+            if (frame.width > maxW || frame.height > maxH) {
+                frame.x = Math.max(0, (frame.shell.width - Math.min(frame.width, maxW)) / 2)
+                frame.y = frame.shell.workTop + 4
+                frame.configureSize(Qt.size(Math.min(frame.width, maxW) - 2 * frame.bw,
+                                            Math.min(frame.height, maxH) - frame.titleH - frame.bw), false)
+            }
+        }
+    }
 
-    function toggleMaximize() {
+    function configureSize(sz, resizing) {
         if (!toplevel)
             return
-        if (!maximized) {
+        const st = []
+        if (active) st.push(XdgToplevel.ActivatedState)
+        if (resizing) st.push(XdgToplevel.ResizingState)
+        toplevel.sendConfigure(sz, st)
+    }
+
+    // Put the window into one of the shell's zones: "max", "left", "right", "tl", "tr", "bl", "br", "l23", "r13", "l13", "c13".
+    function snap(kind) {
+        if (!toplevel)
+            return
+        const r = shell.zoneRect(kind)
+        if (!snapped) {
             restorePos = Qt.point(x, y)
             restoreSize = Qt.size(surfaceItem.width, surfaceItem.height)
-            x = 0
-            y = shell.panelHeight
-            toplevel.sendMaximized(Qt.size(shell.width - 2 * bw, shell.workHeight - titleH - bw))
-            maximized = true
-        } else {
-            toplevel.sendUnmaximized(restoreSize)
-            x = restorePos.x
-            y = restorePos.y
-            maximized = false
         }
+        x = r.x
+        y = r.y
+        const sz = Qt.size(Math.max(160, r.width - 2 * bw), Math.max(100, r.height - titleH - bw))
+        if (kind === "max") {
+            toplevel.sendMaximized(sz)
+            maximized = true
+            tile = ""
+        } else {
+            if (maximized) toplevel.sendUnmaximized(sz)
+            configureSize(sz, false)
+            maximized = false
+            tile = kind
+        }
+    }
+
+    function unsnap() {
+        if (!toplevel || !snapped)
+            return
+        if (maximized)
+            toplevel.sendUnmaximized(restoreSize)
+        else
+            configureSize(restoreSize, false)
+        x = restorePos.x
+        y = restorePos.y
+        maximized = false
+        tile = ""
+    }
+
+    function toggleMaximize() {
+        if (maximized) unsnap(); else snap("max")
     }
 
     Connections {
         target: frame.toplevel
-        function onSetMaximized() { if (!frame.maximized) frame.toggleMaximize() }
-        function onUnsetMaximized() { if (frame.maximized) frame.toggleMaximize() }
+        function onSetMaximized() { if (!frame.maximized) frame.snap("max") }
+        function onUnsetMaximized() { if (frame.snapped) frame.unsnap() }
         function onSetMinimized() { frame.shell.surfaces.setProperty(frame.index, "minimized", true) }
     }
 
@@ -72,7 +133,7 @@ Item {
         cutTR: 12
         glow: frame.active
         borderColor: frame.active ? Theme.accent : Theme.accentDim
-        fillColor: Theme.bg
+        fillColor: Theme.windowFill
     }
 
     Item {
@@ -103,14 +164,41 @@ Item {
             font.pixelSize: Theme.fontNormal
         }
 
-        DragHandler {
-            target: frame
-            enabled: !frame.maximized
-            onActiveChanged: if (active) frame.shell.raiseWindow(frame.index)
-        }
-        TapHandler {
+        MouseArea {
+            id: dragArea
+            anchors.fill: parent
             acceptedButtons: Qt.LeftButton
-            onDoubleTapped: frame.toggleMaximize()
+            property point startPtr
+            property point startPos
+            onPressed: (m) => {
+                startPtr = mapToItem(frame.parent, m.x, m.y)
+                startPos = Qt.point(frame.x, frame.y)
+                frame.shell.raiseWindow(frame.index)
+            }
+            onPositionChanged: (m) => {
+                if (!pressed)
+                    return
+                const p = mapToItem(frame.parent, m.x, m.y)
+                if (frame.snapped) {
+                    // drag a snapped window out: restore its size under the pointer
+                    if (Math.abs(p.x - startPtr.x) + Math.abs(p.y - startPtr.y) < 8)
+                        return
+                    const ratio = Math.min(1, Math.max(0, (startPtr.x - frame.x) / Math.max(1, frame.width)))
+                    frame.unsnap()
+                    const rw = frame.restoreSize.width + 2 * frame.bw
+                    startPos = Qt.point(p.x - ratio * rw, p.y - 20)
+                    startPtr = p
+                }
+                frame.x = startPos.x + (p.x - startPtr.x)
+                frame.y = Math.max(frame.shell.workTop, startPos.y + (p.y - startPtr.y))
+                frame.shell.snapPreview = frame.shell.zoneAt(p.x, p.y)
+            }
+            onReleased: {
+                const z = frame.shell.snapPreview
+                frame.shell.snapPreview = null
+                if (z && z.kind) frame.snap(z.kind)
+            }
+            onDoubleClicked: frame.toggleMaximize()
         }
 
         Row {
@@ -138,13 +226,69 @@ Item {
                         id: bma
                         anchors.fill: parent
                         hoverEnabled: true
+                        onContainsMouseChanged: {
+                            if (modelData.action !== "max") return
+                            if (containsMouse) { flyHide.stop(); frame.showFlyout = true } else flyHide.restart()
+                        }
                         onClicked: {
+                            frame.showFlyout = false
                             if (modelData.action === "min")
                                 frame.shell.surfaces.setProperty(frame.index, "minimized", true)
                             else if (modelData.action === "max")
                                 frame.toggleMaximize()
                             else if (frame.toplevel)
                                 frame.toplevel.sendClose()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- snap layouts flyout (hover the maximize button) ---------------------------------------
+    Timer { id: flyHide; interval: 350; onTriggered: frame.showFlyout = false }
+    Item {
+        id: flyout
+        visible: frame.showFlyout && frame.ssd
+        z: 50
+        x: frame.width - width - 8
+        y: frame.titleH + 2
+        width: 4 * 76 + 5 * 8
+        height: 64 + 16
+        HoverHandler { onHoveredChanged: if (hovered) flyHide.stop(); else flyHide.restart() }
+        HudFrame {
+            anchors.fill: parent
+            cut: 8
+            fillColor: Theme.menuFill
+        }
+        Row {
+            anchors.centerIn: parent
+            spacing: 8
+            Repeater {
+                model: [ ["left", "right"], ["l23", "r13"], ["l13", "c13", "r13b"], ["tl", "tr", "bl", "br"] ]
+                delegate: Item {
+                    required property var modelData
+                    width: 76
+                    height: 64
+                    Rectangle { anchors.fill: parent; color: "transparent"; border.color: Theme.accentDim; border.width: 1 }
+                    Repeater {
+                        model: parent.modelData
+                        delegate: Rectangle {
+                            required property string modelData
+                            readonly property rect zr: frame.shell.zoneRect(modelData)
+                            x: 2 + (zr.x / frame.shell.width) * (parent.width - 4)
+                            y: 2 + ((zr.y - frame.shell.workTop) / frame.shell.workHeight) * (parent.height - 4)
+                            width: Math.max(2, (zr.width / frame.shell.width) * (parent.width - 4) - 2)
+                            height: Math.max(2, (zr.height / frame.shell.workHeight) * (parent.height - 4) - 2)
+                            color: zma.containsMouse ? Theme.accent : Theme.accentSoft
+                            border.color: Theme.accent
+                            border.width: 1
+                            MouseArea {
+                                id: zma
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                onClicked: { frame.showFlyout = false; frame.snap(parent.modelData) }
+                            }
                         }
                     }
                 }
@@ -164,32 +308,44 @@ Item {
         onActiveFocusChanged: if (activeFocus) frame.shell.raiseWindow(frame.index)
     }
 
-    // ---- resize handles (server-side decorated windows only) -----------------------------------
+    // ---- resize handles (server-side decorated windows only): all four edges and corners ---------
     component Grip: MouseArea {
-        property var owner          // the WindowFrame
-        property var surf           // its ShellSurfaceItem
-        property int dx: 0          // 1 = affects width
-        property int dy: 0          // 1 = affects height
-        property point startPos
+        property int ex: 0          // -1 = left edge, 1 = right edge
+        property int ey: 0          // -1 = top edge, 1 = bottom edge
+        property point startPtr
         property size startSize
-        enabled: owner.ssd && !owner.maximized
+        property point startPos
+        z: 20
+        enabled: frame.ssd && !frame.maximized
         hoverEnabled: true
-        cursorShape: dx && dy ? Qt.SizeFDiagCursor : (dx ? Qt.SizeHorCursor : Qt.SizeVerCursor)
+        cursorShape: (ex && ey) ? (ex === ey ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor)
+                                : (ex ? Qt.SizeHorCursor : Qt.SizeVerCursor)
         onPressed: (m) => {
-            startPos = mapToItem(owner.parent, m.x, m.y)
-            startSize = Qt.size(surf.width, surf.height)
+            startPtr = mapToItem(frame.parent, m.x, m.y)
+            startSize = Qt.size(surfaceItem.width, surfaceItem.height)
+            startPos = Qt.point(frame.x, frame.y)
+            frame.tile = ""
         }
         onPositionChanged: (m) => {
-            if (!pressed || !owner.toplevel)
+            if (!pressed)
                 return
-            const p = mapToItem(owner.parent, m.x, m.y)
-            owner.toplevel.sendResizing(Qt.size(
-                dx ? Math.max(240, startSize.width + p.x - startPos.x) : startSize.width,
-                dy ? Math.max(140, startSize.height + p.y - startPos.y) : startSize.height))
+            const p = mapToItem(frame.parent, m.x, m.y)
+            const w = Math.max(240, startSize.width + ex * (p.x - startPtr.x))
+            const h = Math.max(140, startSize.height + ey * (p.y - startPtr.y))
+            if (ex < 0) frame.x = startPos.x + (startSize.width - w)
+            if (ey < 0) frame.y = Math.max(frame.shell.workTop, startPos.y + (startSize.height - h))
+            frame.configureSize(Qt.size(w, h), true)
         }
+        onReleased: frame.configureSize(Qt.size(surfaceItem.width, surfaceItem.height), false)
     }
 
-    Grip { owner: frame; surf: surfaceItem; dx: 1; width: 6; height: parent.height - 16; anchors.right: parent.right; anchors.top: parent.top; anchors.topMargin: frame.titleH }
-    Grip { owner: frame; surf: surfaceItem; dy: 1; height: 6; width: parent.width - 16; anchors.bottom: parent.bottom; anchors.left: parent.left }
-    Grip { owner: frame; surf: surfaceItem; dx: 1; dy: 1; width: 16; height: 16; anchors.right: parent.right; anchors.bottom: parent.bottom }
+    readonly property int g: 10     // grip thickness; half of it sits outside the window
+    Grip { ex: -1; x: -frame.g / 2; y: frame.g; width: frame.g; height: frame.height - 2 * frame.g }
+    Grip { ex: 1; x: frame.width - frame.g / 2; y: frame.g; width: frame.g; height: frame.height - 2 * frame.g }
+    Grip { ey: -1; x: frame.g; y: -frame.g / 2; width: frame.width - 2 * frame.g; height: frame.g }
+    Grip { ey: 1; x: frame.g; y: frame.height - frame.g / 2; width: frame.width - 2 * frame.g; height: frame.g }
+    Grip { ex: -1; ey: -1; x: -frame.g / 2; y: -frame.g / 2; width: frame.g * 1.6; height: frame.g * 1.6 }
+    Grip { ex: 1; ey: -1; x: frame.width - frame.g * 1.1; y: -frame.g / 2; width: frame.g * 1.6; height: frame.g * 1.6 }
+    Grip { ex: -1; ey: 1; x: -frame.g / 2; y: frame.height - frame.g * 1.1; width: frame.g * 1.6; height: frame.g * 1.6 }
+    Grip { ex: 1; ey: 1; x: frame.width - frame.g * 1.1; y: frame.height - frame.g * 1.1; width: frame.g * 1.6; height: frame.g * 1.6 }
 }

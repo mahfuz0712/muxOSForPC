@@ -8,5 +8,5 @@ command = "mux-session"
 user = "muxos"
 
 [default_session]
-command = "env QT_QPA_PLATFORM=wayland cage -s -- mux-greeter"
+command = "env QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1 cage -s -- mux-greeter"
 user = "_greetd"

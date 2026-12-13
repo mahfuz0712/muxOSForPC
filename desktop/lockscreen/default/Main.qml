@@ -25,8 +25,8 @@ Item {
     Shape {
         anchors.fill: parent
         ShapePath {
-            strokeColor: Qt.rgba(0, 0.9, 1, 0.16)
-            strokeWidth: 7
+            strokeColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, Theme.glowAlpha)
+            strokeWidth: Theme.glowStrength > 0 ? 7 : 0
             fillColor: "transparent"
             PathPolyline { path: root.topLine }
         }

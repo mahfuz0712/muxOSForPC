@@ -12,7 +12,7 @@ ApplicationWindow {
     minimumHeight: 200
     visible: true
     title: term.title !== "" ? term.title : "Terminal"
-    color: Theme.bg
+    color: Theme.windowFill
 
     Component.onCompleted: {
         var args = Qt.application.arguments
@@ -33,7 +33,7 @@ ApplicationWindow {
             fontFamily: Theme.monoFont
             fontSize: 15
             foreground: "#cfe8ee"
-            background: "#05080c"
+            background: Theme.windowFill
             cursorColor: Theme.accent
             focus: true
             onFinished: Qt.quit()

@@ -38,7 +38,7 @@ ColumnLayout {
         onFinished: (code, out, err) => { log.append(code === 0 ? "Done." : (err.trim().split("\n").pop() || "Failed (exit code " + code + ").")); if (page.term !== "") page.search() }
     }
 
-    Text { text: "Software"; color: Theme.accent; font.family: Theme.displayFont; font.pixelSize: Theme.fontLarge }
+    Text { text: "zApps Store"; color: Theme.accent; font.family: Theme.displayFont; font.pixelSize: Theme.fontLarge }
     Text {
         Layout.fillWidth: true; wrapMode: Text.WordWrap
         text: "muxOS is Debian: everything in the Debian archive can be installed here. Needs an internet connection."

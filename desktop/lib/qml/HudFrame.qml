@@ -40,8 +40,8 @@ Item {
 
         ShapePath {
             id: glowPath
-            strokeColor: Qt.rgba(root.borderColor.r, root.borderColor.g, root.borderColor.b, 0.16)
-            strokeWidth: root.glow ? root.borderWidth * 5 : 0
+            strokeColor: Qt.rgba(root.borderColor.r, root.borderColor.g, root.borderColor.b, Theme.glowAlpha)
+            strokeWidth: (root.glow && Theme.glowStrength > 0) ? root.borderWidth * 5 : 0
             fillColor: "transparent"
             joinStyle: ShapePath.MiterJoin
             PathPolyline { path: root._points }

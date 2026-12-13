@@ -2,7 +2,8 @@
 // and system power actions without a password.
 polkit.addRule(function(action, subject) {
     if (subject.user == "muxos" &&
-        (action.id == "org.muxos.installer" || action.id.indexOf("org.freedesktop.login1.") == 0)) {
+        (action.id == "org.muxos.installer" || action.id == "org.muxos.system-helper" ||
+         action.id.indexOf("org.freedesktop.NetworkManager.") == 0 || action.id.indexOf("org.freedesktop.login1.") == 0)) {
         return polkit.Result.YES;
     }
 });

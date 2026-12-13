@@ -11,7 +11,7 @@ Window {
     minimumWidth: 420
     minimumHeight: 300
     visible: true
-    color: Theme.bg
+    color: Theme.windowFill
     title: (modified ? "*" : "") + (filePath ? FileOps.baseName(filePath) : "Untitled") + " - Notepad"
 
     property string filePath: ""
@@ -135,7 +135,7 @@ Window {
         anchors.fill: parent
         anchors.margins: 6
         cut: 12
-        fillColor: Theme.bg
+        fillColor: "transparent"
 
         // menu bar
         Row {

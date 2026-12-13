@@ -1,0 +1,13 @@
+[Unit]
+Description=Fetch the package lists once so "apt install" works on a fresh muxOS
+Wants=network-online.target
+After=network-online.target NetworkManager-wait-online.service
+ConditionPathExistsGlob=!/var/lib/apt/lists/*_Packages*
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/apt-get update
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

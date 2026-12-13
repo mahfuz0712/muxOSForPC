@@ -121,14 +121,6 @@ Item {
                     }
                     QuickTile {
                         Layout.preferredWidth: parent.tileW
-                        icon: "moon"
-                        label: "Dark Mode"
-                        stateText: QuickSettings.darkMode ? "On" : "Off"
-                        active: QuickSettings.darkMode
-                        onClicked: QuickSettings.darkMode = !QuickSettings.darkMode
-                    }
-                    QuickTile {
-                        Layout.preferredWidth: parent.tileW
                         icon: "plane"
                         label: "Airplane Mode"
                         stateText: QuickSettings.airplane ? "On" : "Off"

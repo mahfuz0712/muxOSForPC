@@ -1,6 +1,7 @@
 #include "Config.h"
 #include "Runtime.h"
 
+#include <QColor>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -94,5 +95,28 @@ int Config::lockTimeoutMinutes() const
     return value(QStringLiteral("lockscreen"), QStringLiteral("timeout_minutes"), 10).toInt();
 }
 void Config::setLockTimeoutMinutes(int m) { setValue(QStringLiteral("lockscreen"), QStringLiteral("timeout_minutes"), m); }
+
+QString Config::accentColor() const
+{
+    const QString c = value(QStringLiteral("appearance"), QStringLiteral("accent"), QStringLiteral("#00D9F5")).toString();
+    return QColor::isValidColorName(c) ? c : QStringLiteral("#00D9F5");
+}
+void Config::setAccentColor(const QString &c)
+{
+    if (QColor::isValidColorName(c))
+        setValue(QStringLiteral("appearance"), QStringLiteral("accent"), c);
+}
+
+int Config::glowLevel() const
+{
+    return qBound(0, value(QStringLiteral("appearance"), QStringLiteral("glow"), 35).toInt(), 100);
+}
+void Config::setGlowLevel(int v) { setValue(QStringLiteral("appearance"), QStringLiteral("glow"), qBound(0, v, 100)); }
+
+int Config::uiOpacity() const
+{
+    return qBound(40, value(QStringLiteral("appearance"), QStringLiteral("opacity"), 92).toInt(), 100);
+}
+void Config::setUiOpacity(int v) { setValue(QStringLiteral("appearance"), QStringLiteral("opacity"), qBound(40, v, 100)); }
 
 } // namespace Mux

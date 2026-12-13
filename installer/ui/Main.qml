@@ -36,6 +36,19 @@ Window {
         ? ["welcome", "type", "disk", "location", "account", "summary", "install", "done"]
         : ["welcome", "type", "disk", "size", "location", "account", "summary", "install", "done"]
     readonly property string stepId: steps[step]
+    // A Windows install is only offered when the disk looks like one: a big NTFS partition next to an EFI system partition.
+    readonly property bool windowsFound: {
+        for (const d of backend.disks) {
+            let esp = false, ntfs = false
+            for (const p of d.partitions) {
+                if (p.isEsp) esp = true
+                if (p.isNtfs && p.size > 20e9) ntfs = true
+            }
+            if (esp && ntfs) return true
+        }
+        return false
+    }
+    onWindowsFoundChanged: if (!windowsFound && mode === "alongside") mode = "erase"
     readonly property var stepNames: ({ welcome: "Welcome", type: "Type", disk: "Disk", size: "Size", location: "Location",
                                         account: "Account", summary: "Summary", install: "Install", done: "Done" })
     readonly property int maxShrinkMiB: winPart ? Math.floor((winPart.size - minWinBytes) / 1048576) - 1024 : 0
@@ -156,8 +169,11 @@ Window {
                     Heading { text: "How do you want to install muxOS?" }
                     Choice {
                         selected: win.mode === "alongside"
+                        enabledChoice: win.windowsFound
                         title: "Install alongside Windows"
-                        subtitle: "Makes room by shrinking your Windows partition. Windows and your files stay; you choose which system to start when the computer boots."
+                        subtitle: win.windowsFound
+                            ? "Makes room by shrinking your Windows partition. Windows and your files stay; you choose which system to start when the computer boots."
+                            : "Not available: no Windows installation was found on this computer."
                         onPicked: win.mode = "alongside"
                     }
                     Choice {

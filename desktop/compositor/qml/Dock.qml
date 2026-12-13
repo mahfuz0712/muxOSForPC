@@ -11,7 +11,7 @@ HudFrame {
     cutTR: 16
     cutBL: 0
     cutBR: 0
-    fillColor: Qt.rgba(0, 0.02, 0.03, 0.92)
+    fillColor: Theme.panelFill
     width: row.width + 40
     height: 76
 
@@ -20,7 +20,7 @@ HudFrame {
         { icon: "folder", tip: "Files", action: "files" },
         { icon: "terminal", tip: "Terminal", action: "terminal" },
         { icon: "globe", tip: "Web Browser", action: "browser" },
-        { icon: "store", tip: "Software", action: "store" },
+        { icon: "store", tip: "zApps Store", action: "store" },
         { icon: "settings", tip: "Settings", action: "settings" },
         { separator: true },
         { icon: "display", tip: "Show Desktop", action: "desktop" }

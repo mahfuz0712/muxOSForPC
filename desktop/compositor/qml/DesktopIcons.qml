@@ -12,7 +12,7 @@ Column {
             { icon: "computer", label: "Computer", run: () => ProcessLauncher.openFolder("/") },
             { icon: "home", label: "Home", run: () => ProcessLauncher.openFolder(FileOps.homePath()) },
             { icon: "trash", label: "Trash", run: () => ProcessLauncher.openFolder(FileOps.trashPath()) },
-            { icon: "store", label: "Software Store", run: () => ProcessLauncher.openSoftwareStore() },
+            { icon: "store", label: "zApps Store", run: () => ProcessLauncher.openSoftwareStore() },
             { icon: "settings", label: "Settings", run: () => ProcessLauncher.openSettings() }
         ]
         if (SystemInfo.liveSession)

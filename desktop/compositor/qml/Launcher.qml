@@ -50,7 +50,7 @@ Item {
         width: Math.min(parent.width - 60, 1220)
         height: Math.min(parent.height - Theme.panelHeight - 130, 720)
         cut: 14
-        fillColor: Qt.rgba(0, 0.02, 0.03, 0.96)
+        fillColor: Theme.menuFill
 
         MouseArea { anchors.fill: parent }   // swallow clicks inside
 

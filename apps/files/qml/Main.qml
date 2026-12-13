@@ -12,7 +12,7 @@ Window {
     minimumWidth: 560
     minimumHeight: 360
     visible: true
-    color: Theme.bg
+    color: Theme.windowFill
     title: FileOps.baseName(currentPath) !== "" ? FileOps.baseName(currentPath) : "Computer"
 
     property string currentPath: FileOps.homePath()
@@ -23,6 +23,16 @@ Window {
     property string selectedPath: ""
     property bool selectedIsDir: false
     property string renameTarget: ""
+    property string newKind: ""        // "folder" or "file" while the name prompt is open for a new item
+    readonly property bool promptOpen: renameTarget !== "" || newKind !== ""
+    function closePrompt() { renameTarget = ""; newKind = "" }
+    function askNew(kind) {
+        renameTarget = ""
+        newKind = kind
+        renameField.text = kind === "folder" ? "New Folder" : "New Document.txt"
+        renameField.forceActiveFocus()
+        renameField.selectAll()
+    }
     property point menuPos: Qt.point(0, 0)
     property bool menuOpen: false
 
@@ -83,8 +93,8 @@ Window {
         case "paste": FileOps.paste(currentPath); break
         case "rename": if (selectedPath !== "") { renameTarget = selectedPath; renameField.text = FileOps.baseName(selectedPath); renameField.forceActiveFocus(); renameField.selectAll() } break
         case "trash": if (selectedPath !== "") { FileOps.moveToTrash(selectedPath); selectedPath = "" } break
-        case "newfolder": FileOps.createFolder(currentPath); break
-        case "newfile": FileOps.createTextFile(currentPath); break
+        case "newfolder": askNew("folder"); break
+        case "newfile": askNew("file"); break
         }
     }
     readonly property var contextModel: [
@@ -111,13 +121,13 @@ Window {
     Shortcut { sequence: "Alt+Left"; onActivated: win.goBack() }
     Shortcut { sequence: "Alt+Right"; onActivated: win.goForward() }
     Shortcut { sequence: "Alt+Up"; onActivated: win.goUp() }
-    Shortcut { sequence: "Backspace"; enabled: !renameField.activeFocus && !pathField.activeFocus; onActivated: win.goUp() }
+    Shortcut { sequence: "Backspace"; enabled: !win.promptOpen && !pathField.activeFocus; onActivated: win.goUp() }
     Shortcut { sequence: "Ctrl+H"; onActivated: win.showHidden = !win.showHidden }
-    Shortcut { sequence: "Ctrl+C"; enabled: !renameField.activeFocus && !pathField.activeFocus; onActivated: win.runAction("copy") }
-    Shortcut { sequence: "Ctrl+X"; enabled: !renameField.activeFocus && !pathField.activeFocus; onActivated: win.runAction("cut") }
-    Shortcut { sequence: "Ctrl+V"; enabled: !renameField.activeFocus && !pathField.activeFocus; onActivated: win.runAction("paste") }
+    Shortcut { sequence: "Ctrl+C"; enabled: !win.promptOpen && !pathField.activeFocus; onActivated: win.runAction("copy") }
+    Shortcut { sequence: "Ctrl+X"; enabled: !win.promptOpen && !pathField.activeFocus; onActivated: win.runAction("cut") }
+    Shortcut { sequence: "Ctrl+V"; enabled: !win.promptOpen && !pathField.activeFocus; onActivated: win.runAction("paste") }
     Shortcut { sequence: "F2"; onActivated: win.runAction("rename") }
-    Shortcut { sequence: "Delete"; enabled: !renameField.activeFocus && !pathField.activeFocus; onActivated: win.runAction("trash") }
+    Shortcut { sequence: "Delete"; enabled: !win.promptOpen && !pathField.activeFocus; onActivated: win.runAction("trash") }
     Shortcut { sequence: "Ctrl+Shift+N"; onActivated: win.runAction("newfolder") }
     Shortcut { sequence: "Ctrl+L"; onActivated: { pathField.forceActiveFocus(); pathField.selectAll() } }
 
@@ -134,7 +144,7 @@ Window {
         anchors.fill: parent
         anchors.margins: 6
         cut: 12
-        fillColor: Theme.bg
+        fillColor: "transparent"
 
         // ---- toolbar ----------------------------------------------------------------------------
         Row {
@@ -323,7 +333,7 @@ Window {
     // ---- rename -------------------------------------------------------------------------------
     Item {
         anchors.fill: parent
-        visible: win.renameTarget !== ""
+        visible: win.promptOpen
         z: 100
         MouseArea { anchors.fill: parent }
         Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.7) }
@@ -332,27 +342,31 @@ Window {
             width: Math.min(parent.width - 40, 440)
             height: 170
             fillColor: Theme.panelFill
-            Text { x: 22; y: 18; text: "Rename"; color: Theme.accent; font.family: Theme.displayFont; font.pixelSize: Theme.fontLarge }
+            Text { x: 22; y: 18; text: win.newKind === "folder" ? "New folder" : (win.newKind === "file" ? "New text document" : "Rename"); color: Theme.accent; font.family: Theme.displayFont; font.pixelSize: Theme.fontLarge }
             HudTextField {
                 id: renameField
                 x: 22; y: 58
                 width: parent.width - 44
                 onAccepted: okRename.clicked()
-                Keys.onEscapePressed: win.renameTarget = ""
+                Keys.onEscapePressed: win.closePrompt()
             }
             Row {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 anchors.margins: 18
                 spacing: 8
-                HudButton { text: "Cancel"; onClicked: win.renameTarget = "" }
+                HudButton { text: "Cancel"; onClicked: win.closePrompt() }
                 HudButton {
                     id: okRename
-                    text: "Rename"
+                    text: win.newKind !== "" ? "Create" : "Rename"
                     primary: true
                     onClicked: {
-                        FileOps.rename(win.renameTarget, renameField.text)
-                        win.renameTarget = ""
+                        const n = renameField.text.trim()
+                        if (n === "") return
+                        if (win.newKind === "folder") FileOps.createFolder(win.currentPath, n)
+                        else if (win.newKind === "file") FileOps.createTextFile(win.currentPath, n)
+                        else FileOps.rename(win.renameTarget, n)
+                        win.closePrompt()
                         win.selectedPath = ""
                     }
                 }

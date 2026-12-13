@@ -24,6 +24,80 @@ ColumnLayout {
         return out
     }
 
+    // ---- theme: accent colour, glow, transparency (all live, no restart) -------------------------
+    Text {
+        text: "Theme"
+        color: Theme.accent
+        font.family: Theme.displayFont
+        font.pixelSize: Theme.fontLarge
+    }
+    Text {
+        Layout.fillWidth: true
+        wrapMode: Text.WordWrap
+        text: "muxOS is always dark; there is no light mode. You can change the accent colour, glow and transparency."
+        color: Theme.textDim
+        font.family: Theme.uiFont
+        font.pixelSize: Theme.fontSmall
+    }
+    SettingRow {
+        title: "Accent colour"
+        Flow {
+            width: 300
+            spacing: 8
+            Repeater {
+                model: ["#00D9F5", "#00E676", "#FF5370", "#FFB300", "#B388FF", "#FF4081", "#40C4FF", "#FFFFFF"]
+                delegate: Rectangle {
+                    required property string modelData
+                    width: 30; height: 30
+                    color: modelData
+                    border.width: Config.accentColor.toLowerCase() === modelData.toLowerCase() ? 3 : 1
+                    border.color: Config.accentColor.toLowerCase() === modelData.toLowerCase() ? "white" : "#555555"
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Config.accentColor = modelData }
+                }
+            }
+        }
+    }
+    SettingRow {
+        title: "Custom accent"
+        description: "Hex colour, for example #7CFC00."
+        HudTextField {
+            width: 140
+            placeholderText: "#00D9F5"
+            text: Config.accentColor
+            onAccepted: Config.accentColor = text
+        }
+    }
+    SettingRow {
+        title: "Glow"
+        description: "0 turns the glow off, which also makes the desktop lighter on slow graphics."
+        RowLayout {
+            width: 260
+            HudSlider {
+                Layout.fillWidth: true
+                from: 0; to: 100; stepSize: 5
+                value: Config.glowLevel
+                onMoved: Config.glowLevel = value
+            }
+            Text { text: Config.glowLevel + "%"; color: Theme.accent; font.family: Theme.monoFont; font.pixelSize: Theme.fontSmall }
+        }
+    }
+    SettingRow {
+        title: "Transparency"
+        description: "How see-through panels, the dock and windows are. 100% is solid. Applies to apps when they are opened."
+        RowLayout {
+            width: 260
+            HudSlider {
+                Layout.fillWidth: true
+                from: 40; to: 100; stepSize: 2
+                value: Config.uiOpacity
+                onMoved: Config.uiOpacity = value
+            }
+            Text { text: Config.uiOpacity + "%"; color: Theme.accent; font.family: Theme.monoFont; font.pixelSize: Theme.fontSmall }
+        }
+    }
+    HudButton { text: "Reset theme"; iconName: "refresh"; onClicked: { Config.accentColor = "#00D9F5"; Config.glowLevel = 35; Config.uiOpacity = 92 } }
+
+    Item { Layout.preferredHeight: 12 }
     // The wallpaper being previewed (not applied until "Apply" is pressed).
     property string selected: Config.wallpaper
 

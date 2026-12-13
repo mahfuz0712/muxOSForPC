@@ -11,7 +11,7 @@ Window {
     minimumWidth: 360
     minimumHeight: 320
     visible: true
-    color: Theme.bg
+    color: Theme.windowFill
     title: "Settings"
 
     readonly property var pages: [
@@ -23,7 +23,7 @@ Window {
         { id: "input",      name: "Mouse & Touchpad", icon: "keyboard", url: "pages/InputPage.qml" },
         { id: "power",      name: "Power & Lock", icon: "power", url: "pages/PowerPage.qml" },
         { id: "devices",    name: "Devices & Drivers", icon: "wrench", url: "pages/DevicesPage.qml" },
-        { id: "software",   name: "Software",   icon: "store",   url: "pages/SoftwarePage.qml" },
+        { id: "software",   name: "zApps Store",   icon: "store",   url: "pages/SoftwarePage.qml" },
         { id: "account",    name: "Account",    icon: "user",    url: "pages/AccountPage.qml" },
         { id: "about",      name: "About",      icon: "info",    url: "pages/AboutPage.qml" }
     ]

@@ -17,8 +17,12 @@ Item {
     property point menuPos: Qt.point(0, 0)
 
     readonly property int panelHeight: Theme.panelHeight
-    readonly property int dockReserve: 96
-    readonly property int workHeight: height - panelHeight - dockReserve
+    // The area windows may use: below the top bar, above the dock.
+    readonly property int workTop: panelHeight + 4
+    readonly property int workBottom: height - 90
+    readonly property int workHeight: workBottom - workTop
+    property var activeFrame: null          // the focused WindowFrame
+    property var snapPreview: null          // { kind, x, y, width, height } while a window is dragged to an edge
     readonly property bool overlayOpen: launcherOpen || powerOpen || contextOpen || quickOpen
 
     focus: true
@@ -56,6 +60,41 @@ Item {
             if (!s.minimized && s.zOrder < lowestZ) { lowest = i; lowestZ = s.zOrder }
         }
         if (lowest >= 0) raiseWindow(lowest)
+    }
+    function zoneRect(kind) {
+        const W = width, T = workTop, H = workHeight, h = H / 2
+        switch (kind) {
+        case "left": return Qt.rect(0, T, W / 2, H)
+        case "right": return Qt.rect(W / 2, T, W / 2, H)
+        case "tl": return Qt.rect(0, T, W / 2, h)
+        case "tr": return Qt.rect(W / 2, T, W / 2, h)
+        case "bl": return Qt.rect(0, T + h, W / 2, h)
+        case "br": return Qt.rect(W / 2, T + h, W / 2, h)
+        case "l23": return Qt.rect(0, T, W * 2 / 3, H)
+        case "r13": case "r13b": return Qt.rect(W * 2 / 3, T, W / 3, H)
+        case "l13": return Qt.rect(0, T, W / 3, H)
+        case "c13": return Qt.rect(W / 3, T, W / 3, H)
+        default: return Qt.rect(0, T, W, H)          // "max"
+        }
+    }
+    // Which zone a window dragged to screen position (px, py) would snap to, or null.
+    function zoneAt(px, py) {
+        const e = 6, c = 90
+        let kind = ""
+        if (px <= e)
+            kind = py <= workTop + c ? "tl" : (py >= workBottom - c ? "bl" : "left")
+        else if (px >= width - e)
+            kind = py <= workTop + c ? "tr" : (py >= workBottom - c ? "br" : "right")
+        else if (py <= 4)
+            kind = "max"
+        if (kind === "")
+            return null
+        const r = zoneRect(kind)
+        return { kind: kind, x: r.x, y: r.y, width: r.width, height: r.height }
+    }
+    function snapActive(kind) {
+        if (activeFrame && activeFrame.visible)
+            activeFrame.snap(kind)
     }
     function closeOverlays() {
         launcherOpen = false
@@ -111,6 +150,10 @@ Item {
     Shortcut { enabled: !root.locked; sequences: ["Meta+Space", "Ctrl+/"]; onActivated: root.launcherOpen = !root.launcherOpen }
     Shortcut { enabled: !root.locked; sequence: "Alt+F4"; onActivated: root.closeTop() }
     Shortcut { enabled: !root.locked; sequence: "Alt+Tab"; onActivated: root.cycleWindows() }
+    Shortcut { enabled: !root.locked; sequence: "Meta+Left"; onActivated: root.snapActive("left") }
+    Shortcut { enabled: !root.locked; sequence: "Meta+Right"; onActivated: root.snapActive("right") }
+    Shortcut { enabled: !root.locked; sequence: "Meta+Up"; onActivated: root.snapActive("max") }
+    Shortcut { enabled: !root.locked; sequence: "Meta+Down"; onActivated: { if (root.activeFrame && root.activeFrame.snapped) root.activeFrame.unsnap() } }
     Shortcut { enabled: root.overlayOpen && !root.locked; sequence: "Escape"; onActivated: root.closeOverlays() }
 
     // ---- wallpaper + desktop surface --------------------------------------------------------
@@ -152,6 +195,20 @@ Item {
                 shell: root
             }
         }
+    }
+
+    // Preview of the zone a dragged window will snap to.
+    Rectangle {
+        z: 999999
+        visible: root.snapPreview !== null
+        x: root.snapPreview ? root.snapPreview.x + 6 : 0
+        y: root.snapPreview ? root.snapPreview.y + 6 : 0
+        width: root.snapPreview ? root.snapPreview.width - 12 : 0
+        height: root.snapPreview ? root.snapPreview.height - 12 : 0
+        color: Theme.accentSoft
+        border.color: Theme.accent
+        border.width: 2
+        enabled: false
     }
 
     // ---- chrome -----------------------------------------------------------------------------

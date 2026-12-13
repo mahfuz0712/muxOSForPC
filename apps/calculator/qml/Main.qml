@@ -11,7 +11,7 @@ Window {
     minimumHeight: 500
     visible: true
     title: "Calculator"
-    color: Theme.bg
+    color: Theme.windowFill
 
     property string expression: ""
     property string display: "0"

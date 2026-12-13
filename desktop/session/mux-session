@@ -30,6 +30,47 @@ else
     export QT_QPA_EGLFS_ALWAYS_SET_MODE=1
 fi
 
+# ---- display settings from Settings > Display (resolution / refresh / scale; read at sign-in) ----
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/mux/mux.conf"
+conf() {   # conf <group> <key>
+    [ -f "$CONF" ] && sed -n "/^\[$1\]/,/^\[/{s/^$2=//p}" "$CONF" | head -n1
+}
+D_MODE=$(conf display mode); D_REFRESH=$(conf display refresh); D_SCALE=$(conf display scale)
+case "$D_SCALE" in 1.25|1.5|1.75|2) export QT_SCALE_FACTOR="$D_SCALE" ;; esac
+if [ "$QT_QPA_PLATFORM" = eglfs ] && echo "$D_MODE" | grep -Eq '^[0-9]+x[0-9]+$'; then
+    M="$D_MODE"
+    echo "$D_REFRESH" | grep -Eq '^[0-9]+$' && M="$D_MODE@$D_REFRESH"
+    # Apply the chosen mode to every connected output.
+    KMS="$XDG_RUNTIME_DIR/mux-kms.json"
+    OUTS=""
+    for d in /sys/class/drm/card*-*; do
+        [ "$(cat "$d/status" 2>/dev/null)" = connected ] || continue
+        N=$(basename "$d"); N=${N#card*-}
+        OUTS="$OUTS${OUTS:+,}{\"name\":\"$N\",\"mode\":\"$M\"}"
+    done
+    if [ -n "$OUTS" ]; then
+        printf '{"outputs":[%s]}\n' "$OUTS" > "$KMS"
+        export QT_QPA_EGLFS_KMS_CONFIG="$KMS"
+        echo "display: $M ($OUTS)"
+    fi
+fi
+
+# ---- sound: ALSA mixers are often muted/zero after a fresh install; make the common controls audible ----
+if command -v amixer >/dev/null 2>&1; then
+    (
+        for c in $(sed -n 's/^ *\([0-9]\+\) \[.*/\1/p' /proc/asound/cards 2>/dev/null); do
+            for ctl in Master Speaker Headphone PCM; do
+                amixer -c "$c" -q sset "$ctl" 80% unmute 2>/dev/null
+            done
+        done
+    ) &
+fi
+
+# ---- "Graphical Install" boot entry: open the installer once the desktop is up ----
+if grep -qw 'mux.install' /proc/cmdline 2>/dev/null; then
+    ( sleep 6; command -v mux-installer >/dev/null 2>&1 && exec mux-installer ) &
+fi
+
 # Per-user directories (Documents, Downloads, ...)
 command -v xdg-user-dirs-update >/dev/null 2>&1 && xdg-user-dirs-update
 

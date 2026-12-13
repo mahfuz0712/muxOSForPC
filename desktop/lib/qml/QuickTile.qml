@@ -25,7 +25,7 @@ FocusScope {
         cut: 8
         glow: tile.active || tile.activeFocus
         borderColor: tile.activeFocus ? Theme.accent : (tile.active ? Theme.accent : Theme.accentDim)
-        fillColor: press.pressed ? Qt.rgba(0, 0.85, 0.96, 0.28)
+        fillColor: press.pressed ? Theme.pressFill
                  : tile.active ? Theme.accentSoft
                  : hover.hovered ? Theme.hoverFill : "transparent"
     }

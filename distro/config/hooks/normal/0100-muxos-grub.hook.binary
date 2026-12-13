@@ -19,3 +19,118 @@ else
     printf 'set timeout=5\nset default=0\n' > boot/grub/config.cfg
 fi
 grep -n "timeout" boot/grub/*.cfg || true
+
+# ---- muxOS boot menu: Live, Graphical Install, Advanced Options --------------------------------
+# live-build wrote the Debian default entries. Take the kernel, initrd and boot parameters from its first
+# entry (so the file names always match) and write our own menu.
+if [ -f boot/grub/grub.cfg ]; then
+    L=$(grep -m1 -E '^[[:space:]]*linux[[:space:]]' boot/grub/grub.cfg | sed -E 's/^[[:space:]]*linux[[:space:]]+//')
+    I=$(grep -m1 -E '^[[:space:]]*initrd[[:space:]]' boot/grub/grub.cfg | sed -E 's/^[[:space:]]*initrd[[:space:]]+//')
+    K=${L%% *}; P=${L#* }
+    if [ -n "$K" ] && [ -n "$I" ]; then
+        cp boot/grub/grub.cfg /tmp/grub.cfg.livebuild
+        cat > boot/grub/grub.cfg <<EOF
+source /boot/grub/config.cfg
+
+set default=0
+set timeout=8
+
+menuentry "muxOS Live Mode (no password)" --hotkey=l {
+    linux  $K $P
+    initrd $I
+}
+menuentry "muxOS Graphical Install" --hotkey=i {
+    linux  $K $P mux.install
+    initrd $I
+}
+submenu "Advanced Options  >" --hotkey=a {
+    menuentry "Live Mode, safe graphics (nomodeset)" {
+        linux  $K $P nomodeset
+        initrd $I
+    }
+    menuentry "Live Mode, fail-safe (no ACPI/APIC tweaks, 1 CPU)" {
+        linux  $K $P noapic noapm nodma nomce nolapic nosmp vga=normal
+        initrd $I
+    }
+    menuentry "Live Mode, copy everything to RAM (can remove the USB stick)" {
+        linux  $K $P toram
+        initrd $I
+    }
+    menuentry "Live Mode, text console only (no desktop)" {
+        linux  $K $P systemd.unit=multi-user.target
+        initrd $I
+    }
+    menuentry "Graphical Install, safe graphics (nomodeset)" {
+        linux  $K $P nomodeset mux.install
+        initrd $I
+    }
+}
+if [ "\${grub_platform}" = "efi" ]; then
+    menuentry "UEFI Firmware Settings" --hotkey=f {
+        fwsetup
+    }
+fi
+menuentry "Reboot" {
+    reboot
+}
+menuentry "Power off" {
+    halt
+}
+EOF
+        echo "muxOS hook: wrote boot/grub/grub.cfg (kernel $K)"
+    else
+        echo "muxOS hook: could not find linux/initrd in boot/grub/grub.cfg; leaving the default menu"
+    fi
+fi
+
+# Same menu for legacy BIOS boot (syslinux).
+if [ -f isolinux/live.cfg ]; then
+    K=$(grep -m1 -iE '^[[:space:]]*linux[[:space:]]' isolinux/live.cfg | awk '{print $2}')
+    I=$(grep -m1 -iE '^[[:space:]]*initrd[[:space:]]' isolinux/live.cfg | awk '{print $2}')
+    P=$(grep -m1 -iE '^[[:space:]]*append[[:space:]]' isolinux/live.cfg | sed -E 's/^[[:space:]]*[Aa][Pp][Pp][Ee][Nn][Dd][[:space:]]+//' | sed -E 's/-[[:space:]]*$//')
+    if [ -n "$K" ] && [ -n "$I" ]; then
+        cat > isolinux/live.cfg <<EOF
+label live
+    menu label ^muxOS Live Mode (no password)
+    menu default
+    linux $K
+    initrd $I
+    append $P
+
+label install
+    menu label muxOS Graphical ^Install
+    linux $K
+    initrd $I
+    append $P mux.install
+
+menu begin advanced
+    menu title Advanced Options
+    label live-safe
+        menu label Live Mode, ^safe graphics (nomodeset)
+        linux $K
+        initrd $I
+        append $P nomodeset
+    label live-failsafe
+        menu label Live Mode, ^fail-safe
+        linux $K
+        initrd $I
+        append $P noapic noapm nodma nomce nolapic nosmp vga=normal
+    label live-toram
+        menu label Live Mode, copy to ^RAM
+        linux $K
+        initrd $I
+        append $P toram
+    label live-text
+        menu label Live Mode, ^text console only
+        linux $K
+        initrd $I
+        append $P systemd.unit=multi-user.target
+    menu separator
+    label back
+        menu label ^Back
+        menu exit
+menu end
+EOF
+        echo "muxOS hook: wrote isolinux/live.cfg"
+    fi
+fi

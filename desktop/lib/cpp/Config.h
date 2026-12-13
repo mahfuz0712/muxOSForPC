@@ -22,6 +22,9 @@ class Config : public QObject
     Q_PROPERTY(QString wallpaperStyle READ wallpaperStyle WRITE setWallpaperStyle NOTIFY changed)
     Q_PROPERTY(QString lockscreenTheme READ lockscreenTheme WRITE setLockscreenTheme NOTIFY changed)
     Q_PROPERTY(int lockTimeoutMinutes READ lockTimeoutMinutes WRITE setLockTimeoutMinutes NOTIFY changed)
+    Q_PROPERTY(QString accentColor READ accentColor WRITE setAccentColor NOTIFY changed)
+    Q_PROPERTY(int glowLevel READ glowLevel WRITE setGlowLevel NOTIFY changed)
+    Q_PROPERTY(int uiOpacity READ uiOpacity WRITE setUiOpacity NOTIFY changed)
     Q_PROPERTY(QString userConfigPath READ userConfigPath CONSTANT)
     Q_PROPERTY(QStringList dataDirs READ dataDirs CONSTANT)
 
@@ -38,6 +41,12 @@ public:
     void setLockscreenTheme(const QString &name);
     int lockTimeoutMinutes() const;
     void setLockTimeoutMinutes(int minutes);
+    QString accentColor() const;   // "#rrggbb", default MUX cyan
+    void setAccentColor(const QString &c);
+    int glowLevel() const;         // 0..100, 0 = no glow (cheaper to draw)
+    void setGlowLevel(int v);
+    int uiOpacity() const;         // 40..100, how opaque panels and windows are
+    void setUiOpacity(int v);
     QString userConfigPath() const { return m_userPath; }
     QStringList dataDirs() const;
 

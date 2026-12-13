@@ -125,6 +125,15 @@ void TerminalItem::applyPalette()
     vterm_color_rgb(&b, uint8_t(m_bg.red()), uint8_t(m_bg.green()), uint8_t(m_bg.blue()));
     vterm_state_set_default_colors(st, &f, &b);
     Q_UNUSED(set);
+    // MUX ANSI palette (instead of the default saturated blue/green): cyan family, soft red/green/yellow.
+    static const char *ansi[16] = { "#000000", "#ff5370", "#00e676", "#ffd54f", "#3aa0ff", "#c77dff", "#00d9f5", "#cfe8ee",
+                                    "#4a5a60", "#ff7a90", "#5dffa6", "#ffe082", "#7cc4ff", "#e0a8ff", "#5cf0ff", "#ffffff" };
+    for (int i = 0; i < 16; ++i) {
+        const QColor c(QLatin1String(ansi[i]));
+        VTermColor vc;
+        vterm_color_rgb(&vc, uint8_t(c.red()), uint8_t(c.green()), uint8_t(c.blue()));
+        vterm_state_set_palette_color(st, i, &vc);
+    }
 }
 
 void TerminalItem::updateMetrics()

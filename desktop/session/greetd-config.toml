@@ -5,6 +5,7 @@
 vt = 7
 
 [default_session]
-# cage is a minimal single-window Wayland compositor that hosts the greeter.
-command = "env QT_QPA_PLATFORM=wayland cage -s -- mux-greeter"
+# cage is a minimal single-window Wayland compositor that hosts the greeter. Software rendering on purpose:
+# the greeter is tiny, and GPU buffer sharing (dmabuf) crashes cage on VirtualBox and some real GPUs.
+command = "env QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1 cage -s -- mux-greeter"
 user = "_greetd"
