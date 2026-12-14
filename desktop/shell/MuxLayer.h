@@ -4,8 +4,9 @@
 #include <QObject>
 #include <QQmlEngine>
 #include <QString>
+#include <QWindow>
 
-class QWindow;
+
 
 class MuxLayer : public QObject
 {
