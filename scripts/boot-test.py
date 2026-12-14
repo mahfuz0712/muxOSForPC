@@ -129,9 +129,14 @@ send("echo '### firefox'; tail -5 /tmp/ff.log | cut -c1-200; grep -a -m3 'GL_REN
 report.write(buf.decode(errors="replace").replace("\r", "") + "\n")
 # ---- Wayfire session (stage 3): switch compositor in mux.conf, restart greetd (autologin), look at it ----
 send("pkill firefox; pkill -f mux-settings; mkdir -p ~/.config/mux; printf '\\n[session]\\ncompositor=wayfire\\n' >> ~/.config/mux/mux.conf; echo '### restart'; sudo -n systemctl restart greetd; echo rc=$?; echo @@END@@\n"); pump(6)
-time.sleep(40); screenshot()
+time.sleep(25); screenshot()
+# greetd restarted -> greeter shows; log in with the live password
+click(screen[0] * 0.50, screen[1] * 0.62); time.sleep(1)
+for k in ["l", "i", "v", "e", "ret"]:
+    mon("sendkey " + k); time.sleep(0.4)
+time.sleep(45); screenshot()
 buf = b""
-send("echo '### wayfire session'; ls /run/user/$(id -u) | head; pgrep -a 'wayfire|mux-shell|muxwm' | cut -c1-120; tail -25 /home/muxos/.local/state/mux/session.log | cut -c1-200; echo @@END@@\n"); pump(6)
+send("echo '### wayfire session'"; ls /run/user/$(id -u) | head; pgrep -a 'wayfire|mux-shell|muxwm' | cut -c1-120; tail -25 /home/muxos/.local/state/mux/session.log | cut -c1-200; echo @@END@@\n"); pump(6)
 report.write(buf.decode(errors="replace").replace("\r", "") + "\n"); report.flush()
 # open apps in the Wayfire session (Wayland sockets: wayland-1 / wayland-0)
 send("R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | tail -1); echo W=$W; XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W nohup mux-files >/tmp/wf-files.log 2>&1 & sleep 8; XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W DISPLAY=:0 nohup xterm -geometry 60x10+300+200 -e sh -c 'echo X11 works; sleep 60' >/tmp/xterm.log 2>&1 & sleep 6; echo '### apps'; head -3 /tmp/wf-files.log /tmp/xterm.log; echo @@END@@\n"); pump(22)
