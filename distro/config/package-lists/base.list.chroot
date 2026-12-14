@@ -44,3 +44,8 @@ libgbm1
 mesa-vulkan-drivers
 libinput-tools
 xkb-data
+wayfire
+xwayland
+xterm
+grim
+liblayershellqtinterface6
