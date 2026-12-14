@@ -1,0 +1,43 @@
+#include "MuxLayer.h"
+
+#include <LayerShellQt/Window>
+#include <QWindow>
+
+using LayerShellQt::Window;
+
+void MuxLayer::configure(QWindow *window, const QString &role, int exclusiveZone)
+{
+    if (!window)
+        return;
+    Window *ls = Window::get(window);
+    if (!ls)
+        return;
+    ls->setScope(QStringLiteral("mux-") + role);
+    ls->setExclusiveZone(exclusiveZone);
+    ls->setKeyboardInteractivity(Window::KeyboardInteractivityNone);
+
+    if (role == QLatin1String("background")) {
+        ls->setLayer(Window::LayerBackground);
+        ls->setAnchors(Window::Anchors(Window::AnchorTop | Window::AnchorBottom | Window::AnchorLeft | Window::AnchorRight));
+        ls->setExclusiveZone(-1);
+    } else if (role == QLatin1String("panel")) {
+        ls->setLayer(Window::LayerTop);
+        ls->setAnchors(Window::Anchors(Window::AnchorTop | Window::AnchorLeft | Window::AnchorRight));
+    } else if (role == QLatin1String("dock")) {
+        ls->setLayer(Window::LayerTop);
+        ls->setAnchors(Window::Anchors(Window::AnchorBottom));
+        ls->setMargins(QMargins(0, 0, 0, 6));
+    } else { // overlay
+        ls->setLayer(Window::LayerOverlay);
+        ls->setAnchors(Window::Anchors(Window::AnchorTop | Window::AnchorBottom | Window::AnchorLeft | Window::AnchorRight));
+        ls->setExclusiveZone(-1);
+        ls->setKeyboardInteractivity(Window::KeyboardInteractivityOnDemand);
+    }
+}
+
+void MuxLayer::setKeyboard(QWindow *window, bool wanted)
+{
+    if (Window *ls = Window::get(window))
+        ls->setKeyboardInteractivity(wanted ? Window::KeyboardInteractivityOnDemand
+                                            : Window::KeyboardInteractivityNone);
+}

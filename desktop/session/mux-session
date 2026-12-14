@@ -84,6 +84,21 @@ fi
 # Per-user directories (Documents, Downloads, ...)
 command -v xdg-user-dirs-update >/dev/null 2>&1 && xdg-user-dirs-update
 
+# Compositor choice: [session] compositor= in mux.conf, or "mux.compositor=wayfire" on the kernel
+# command line. "muxwm" (Qt compositor) stays the default until the Wayfire session is verified.
+COMP=$(conf session compositor)
+case " $(cat /proc/cmdline 2>/dev/null) " in *" mux.compositor=wayfire "*) COMP=wayfire ;; esac
+
+if [ "$COMP" = "wayfire" ] && command -v wayfire >/dev/null 2>&1; then
+    # wlroots compositor + mux-shell (layer-shell clients); Qt apps talk Wayland, X11 via XWayland.
+    unset QT_QPA_PLATFORM QT_QPA_EGLFS_KMS_CONFIG QT_QPA_EGLFS_INTEGRATION
+    export QT_QPA_PLATFORM=wayland XDG_CURRENT_DESKTOP=MUX XDG_SESSION_TYPE=wayland
+    if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
+        exec dbus-run-session -- wayfire -c /usr/share/mux/wayfire.ini
+    fi
+    exec wayfire -c /usr/share/mux/wayfire.ini
+fi
+
 # Make the compositor's socket known to systemd user services / D-Bus activated apps.
 (
     sleep 3
