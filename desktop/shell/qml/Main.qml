@@ -14,6 +14,12 @@ QtObject {
 
     function closeOverlays() { launcherOpen = false; quickOpen = false; powerOpen = false }
 
+    property Connections lockHandler: Connections {
+        target: SessionActions
+        // Screen lock under Wayfire: swaylock (ext-session-lock, PAM). Pure black, no wallpaper.
+        function onLockRequested() { ProcessLauncher.launchProgram("swaylock", ["-f", "-c", "000000", "--indicator-radius", "80", "--ring-color", Config.accentColor, "--key-hl-color", Config.accentColor]) }
+    }
+
     // Stand-in for the compositor's window list until wlr-foreign-toplevel is wired up (stage 4).
     property QtObject taskShell: QtObject {
         property int zTop: 1
