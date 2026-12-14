@@ -5,3 +5,4 @@ install(FILES mux.conf DESTINATION ${CMAKE_INSTALL_SYSCONFDIR}/mux)
 install(FILES greetd-config.toml
         DESTINATION ${CMAKE_INSTALL_DOCDIR}/examples
         RENAME greetd-config.toml)
+install(FILES wayfire.ini DESTINATION ${CMAKE_INSTALL_DATADIR}/mux)
