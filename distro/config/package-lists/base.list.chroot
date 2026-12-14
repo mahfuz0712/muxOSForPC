@@ -33,3 +33,14 @@ earlyoom
 git
 vim-tiny
 less
+firmware-amd-graphics
+firmware-mediatek
+firmware-brcm80211
+intel-microcode
+amd64-microcode
+libgl1-mesa-dri
+libegl-mesa0
+libgbm1
+mesa-vulkan-drivers
+libinput-tools
+xkb-data

@@ -162,6 +162,10 @@ Item {
                         onClicked: QuickSettings.nightLight = !QuickSettings.nightLight
                     }
                 }
+                WifiList {
+                    Layout.fillWidth: true
+                    visible: QuickSettings.wifiAvailable && QuickSettings.wifiEnabled
+                }
                 HudSeparator { Layout.fillWidth: true }
 
                 // ---- sliders --------------------------------------------------------------------

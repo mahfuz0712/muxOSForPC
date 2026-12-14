@@ -12,6 +12,7 @@ export XDG_SESSION_TYPE=wayland
 export XDG_SESSION_DESKTOP=MUX
 export XDG_CURRENT_DESKTOP=MUX
 export QT_QUICK_CONTROLS_STYLE=Basic
+export QSG_INFO=1          # log the GL renderer into session.log (to spot software rendering)
 
 if [ -z "$XDG_RUNTIME_DIR" ]; then
     XDG_RUNTIME_DIR="/run/user/$(id -u)"
@@ -29,6 +30,15 @@ else
     export QT_QPA_EGLFS_KMS_ATOMIC=1
     export QT_QPA_EGLFS_ALWAYS_SET_MODE=1
 fi
+
+# ---- keyboard: layout from the system setting (/etc/default/keyboard); the keypad always types digits ----
+if [ -r /etc/default/keyboard ]; then
+    . /etc/default/keyboard
+    [ -n "$XKBLAYOUT" ] && export XKB_DEFAULT_LAYOUT="$XKBLAYOUT"
+    [ -n "$XKBVARIANT" ] && export XKB_DEFAULT_VARIANT="$XKBVARIANT"
+    [ -n "$XKBMODEL" ] && export XKB_DEFAULT_MODEL="$XKBMODEL"
+fi
+export XKB_DEFAULT_OPTIONS="${XKBOPTIONS:+$XKBOPTIONS,}numpad:mac"
 
 # ---- display settings from Settings > Display (resolution / refresh / scale; read at sign-in) ----
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/mux/mux.conf"

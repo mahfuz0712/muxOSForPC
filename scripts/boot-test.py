@@ -118,6 +118,15 @@ if ok:
 # ---- window manager: Meta+Up maximizes, Meta+Left / Meta+Right tile (active window = the last Settings page) ----
 for k in ["meta_l-up", "meta_l-left", "meta_l-right"]:
     mon("sendkey " + k); time.sleep(4); screenshot()
+# ---- Firefox: does it open and can we type in it? ----
+send("pkill mux-settings; R=/run/user/$(id -u); XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=mux-wayland-0 MOZ_ENABLE_WAYLAND=1 nohup firefox-esr --new-window about:blank >/tmp/ff.log 2>&1 &\n"); pump(2)
+time.sleep(45); screenshot()
+for k in ["ctrl-l", "h", "e", "l", "l", "o", "1", "2", "3"]:
+    mon("sendkey " + k); time.sleep(0.4)
+time.sleep(3); screenshot()
+buf = b""
+send("echo '### firefox'; tail -5 /tmp/ff.log | cut -c1-200; grep -a -m3 'GL_RENDERER\\|renderer' /home/muxos/.local/state/mux/session.log | cut -c1-200; echo @@END@@\n"); pump(3)
+report.write(buf.decode(errors="replace").replace("\r", "") + "\n")
 buf = b""
 send("echo '### WM log'; grep -a 'WM:' /home/muxos/.local/state/mux/session.log | tail -20 | cut -c1-220; echo @@END@@\n"); pump(4)
 report.write(buf.decode(errors="replace").replace("\r", "") + "\n")
