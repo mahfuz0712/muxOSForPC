@@ -1,4 +1,5 @@
 usr/bin/muxwm
+usr/bin/mux-shell
 usr/bin/mux-greeter
 usr/bin/mux-session
 usr/share/wayland-sessions/mux.desktop
