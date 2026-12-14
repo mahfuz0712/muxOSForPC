@@ -127,21 +127,20 @@ time.sleep(3); screenshot()
 buf = b""
 send("echo '### firefox'; tail -5 /tmp/ff.log | cut -c1-200; grep -a -m3 'GL_RENDERER\\|renderer' /home/muxos/.local/state/mux/session.log | cut -c1-200; echo @@END@@\n"); pump(3)
 report.write(buf.decode(errors="replace").replace("\r", "") + "\n")
-# ---- Spike for the wlroots migration: Wayfire (headless) + XWayland + xterm, screenshot with grim ----
-send("pkill firefox; pkill -f mux-settings; true\n"); pump(2)
+# ---- Wayfire session (stage 3): switch compositor in mux.conf, restart greetd (autologin), look at it ----
+send("pkill firefox; pkill -f mux-settings; mkdir -p ~/.config/mux; printf '\\n[session]\\ncompositor=wayfire\\n' >> ~/.config/mux/mux.conf; echo '### restart'; sudo -n systemctl restart greetd; echo rc=$?; echo @@END@@\n"); pump(6)
+time.sleep(40); screenshot()
 buf = b""
-send("R=/run/user/$(id -u); (WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=wf-test nohup wayfire -c /usr/share/mux/wayfire.ini >/tmp/wf.log 2>&1 &) ; sleep 12; echo '### wayfire'; tail -12 /tmp/wf.log | cut -c1-200; ls /tmp/.X11-unix; echo @@END@@\n"); pump(22)
+send("echo '### wayfire session'; ls /run/user/$(id -u) | head; pgrep -a 'wayfire|mux-shell|muxwm' | cut -c1-120; tail -25 /home/muxos/.local/state/mux/session.log | cut -c1-200; echo @@END@@\n"); pump(6)
 report.write(buf.decode(errors="replace").replace("\r", "") + "\n"); report.flush()
+# open apps in the Wayfire session (Wayland sockets: wayland-1 / wayland-0)
+send("R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | tail -1); echo W=$W; XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W nohup mux-files >/tmp/wf-files.log 2>&1 & sleep 8; XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W DISPLAY=:0 nohup xterm -geometry 60x10+300+200 -e sh -c 'echo X11 works; sleep 60' >/tmp/xterm.log 2>&1 & sleep 6; echo '### apps'; head -3 /tmp/wf-files.log /tmp/xterm.log; echo @@END@@\n"); pump(22)
+screenshot()
+for k in ["meta_l-left"]:
+    mon("sendkey " + k); time.sleep(3); screenshot()
 buf = b""
-send("R=/run/user/$(id -u); XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=wf-test DISPLAY=:0 nohup xterm -geometry 60x10+40+40 -e sh -c 'echo X11 works; sleep 60' >/tmp/xterm.log 2>&1 & sleep 6; XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=wf-test grim -t jpeg -q 40 /tmp/wf.jpg; echo '### grim'; cat /tmp/xterm.log | head -3; ls -la /tmp/wf.jpg; echo '<<B64'; base64 -w0 /tmp/wf.jpg; echo; echo 'B64>>'; echo @@END@@\n"); pump(25)
-txt = buf.decode(errors="replace").replace("\r", "")
-report.write(txt[:txt.find("<<B64")] + "\n")
-import re as _re, base64 as _b64
-m = _re.search(r"<<B64\n([A-Za-z0-9+/=]+)\nB64>>", txt)
-if m:
-    open(f"{out}/shot-99.jpg", "wb").write(_b64.b64decode(m.group(1)))
-    os.system(f"convert {out}/shot-99.jpg {out}/shot-99.png")
-report.flush()
+send("echo '### wayfire apps'; pgrep -a 'xterm|mux-files|Xwayland' | cut -c1-100; grep -a -i 'error\\|warn\\|fail' /home/muxos/.local/state/mux/session.log | tail -15 | cut -c1-200; echo @@END@@\n"); pump(6)
+report.write(buf.decode(errors="replace").replace("\r", "") + "\n"); report.flush()
 buf = b""
 send("echo '### WM log'; grep -a 'WM:' /home/muxos/.local/state/mux/session.log | tail -20 | cut -c1-220; echo @@END@@\n"); pump(4)
 report.write(buf.decode(errors="replace").replace("\r", "") + "\n")
