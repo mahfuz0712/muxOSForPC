@@ -16,10 +16,7 @@ QtObject {
         MuxLayer.setInteractive(ow, overlayOpen)
         if (overlayOpen) ow.requestActivate()
     }
-    onLockedChanged: {
-        MuxLayer.setInteractive(lw, locked, true)
-        if (locked) lw.requestActivate()
-    }
+    onLockedChanged: if (locked) lw.requestActivate()
 
     function closeOverlays() { launcherOpen = false; quickOpen = false; powerOpen = false }
 
@@ -159,11 +156,14 @@ QtObject {
     }
 
     // ---- lock screen: full-screen overlay with exclusive keyboard, pure black theme from LockThemes ----
+    // The window is only mapped while locked (exclusive keyboard focus is granted on map); its QML is
+    // loaded at startup so locking is instant.
     property Window lockWin: Window {
         id: lw
-        color: root.locked ? "black" : "transparent"
+        color: "black"
         visible: false
-        Component.onCompleted: { MuxLayer.configure(lw, "lock"); visible = true; MuxLayer.setInteractive(lw, false) }
-        LockLayer { anchors.fill: parent; active: root.locked }
+        Component.onCompleted: MuxLayer.configure(lw, "lock")
+        Binding { target: lw; property: "visible"; value: root.locked }
+        LockLayer { anchors.fill: parent; active: true }
     }
 }

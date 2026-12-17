@@ -162,24 +162,28 @@ def typ(text):
     for c in text:
         mon("sendkey " + names.get(c, c)); time.sleep(0.2)
 
-run("lock", "echo 1 > /run/user/$(id -u)/mux-lock-request; sleep 4; echo requested", 30)
-time.sleep(8); screenshot()
-typ("live"); time.sleep(2); screenshot()          # characters should show as dots in the field
-mon("sendkey ret"); time.sleep(3); screenshot()
-time.sleep(5); screenshot()
-run("unlock log", "grep -a -i 'lock\\|pam\\|auth' /home/muxos/.local/state/mux/session.log | tail -10", 30)
+mon("sendkey meta_l-l"); time.sleep(10); screenshot()      # Super+L -> lock overlay
+typ("li"); time.sleep(2); screenshot()                      # keys must reach the field without clicking
+click(screen[0] * 0.50, screen[1] * 0.62); time.sleep(1)   # (fallback: click the field)
+typ("ve"); time.sleep(1); screenshot()
+mon("sendkey ret"); time.sleep(5); screenshot()
+run("unlock log", "grep -a -i 'lock\\|pam\\|auth' /home/muxos/.local/state/mux/session.log | grep -av 'XML\\|always_binding\\|release_binding\\|repeatable_binding' | tail -10", 30)
+# make sure the shell is unlocked for the following tests
+run("restart shell", "R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); pkill mux-shell; sleep 1; XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W WAYFIRE_SOCKET=$(ls /tmp/wayfire-*.socket | head -1) nohup mux-shell </dev/null >/tmp/shell2.log 2>&1 & sleep 8; pgrep -a mux-shell", 30)
 # audio
 run("audio", "aplay -l | head -8; wpctl status | sed -n 1,25p; timeout 6 speaker-test -t sine -l 1 -c 2 >/tmp/st.log 2>&1; echo speaker-test rc=$?; tail -3 /tmp/st.log", 60)
 # idle lock (swayidle -> lock request)
 run("idle", "pkill swayidle; R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W MUX_IDLE_SECONDS=20 nohup mux-idle </dev/null >/tmp/idle.log 2>&1 & sleep 2; pgrep -a swayidle | cut -c1-120; cat /tmp/idle.log", 30)
 time.sleep(40); screenshot()
+time.sleep(5); screenshot()
 typ("live\n"); time.sleep(6); screenshot()
+run("restart shell 2", "R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); pkill mux-shell; sleep 1; XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W WAYFIRE_SOCKET=$(ls /tmp/wayfire-*.socket | head -1) nohup mux-shell </dev/null >/tmp/shell3.log 2>&1 & sleep 8; pgrep -a mux-shell", 30)
 # numpad in an X11 terminal (NumLock off by default on many laptops)
 send("R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); rm -f /tmp/np.txt; XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W DISPLAY=:0 nohup xterm -geometry 40x6+300+200 -e sh -c 'cat > /tmp/np.txt' </dev/null >/dev/null 2>&1 &\n"); pump(2)
 time.sleep(8)
 for k in ["kp_1", "kp_2", "kp_3", "kp_enter", "ctrl-d"]:
     mon("sendkey " + k); time.sleep(0.5)
-time.sleep(2)
+time.sleep(2); screenshot()
 run("numpad", "od -c /tmp/np.txt | head -3", 20)
 # MUX terminal: run the compiled program
 send("R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W nohup mux-terminal </dev/null >/tmp/term.log 2>&1 &\n"); pump(2)
