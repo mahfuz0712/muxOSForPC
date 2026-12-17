@@ -74,3 +74,16 @@ through XWayland (needed by tools such as airgeddon). The legacy Qt compositor `
 until `wlr-foreign-toplevel` is wired), swaylock lock screen and idle lock, Wi-Fi list in Quick Settings, window maximize vs
 panel/dock work area under Wayfire (Firefox maximized over the panel), duplicate title bar on MUX apps (client frame + Wayfire
 decoration), VirtualBox, real hardware, installed-system boot with the Wayfire session.
+
+## Round 5: developer workflow, task tabs, lock (ISO run 49979448017, earlier ISO run 49971493651)
+
+Checked in QEMU (CI, boot-test with network): in the live session `sudo apt-get install gcc g++ cmake ninja-build wget` works,
+`g++` compiles and runs a C++ program, `wget` downloads the VS Code `.deb` (263 MB) from code.visualstudio.com,
+`apt-get install ./code.deb` installs it and `code` opens a window on Wayland (run 49971493651; in run 49979448017 its window
+stayed blank during the screenshot window, so first-start speed under software rendering is unconfirmed).
+Task tabs (Wayfire IPC) show the running Firefox icon. The MUX lock screen shows as a full-screen overlay (Super+L / lock request);
+Quick Settings opens (Wi-Fi tile "Unavailable" because the VM has no Wi-Fi adapter, so the Wi-Fi list itself is untested).
+swaylock does not work (Wayfire's session-lock plugin is not enabled), so mux-shell has its own lock overlay (no idle lock yet;
+it is not a secure lock like ext-session-lock: a crash of mux-shell unlocks).
+**Not verified**: unlocking with the password, Wi-Fi list, touchpad tap/gestures, numpad, audio, VirtualBox, real hardware,
+installed-system boot into the Wayfire session, running a compiled program from the terminal app.
