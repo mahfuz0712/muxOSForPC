@@ -7,13 +7,13 @@ ColumnLayout {
     id: page
     spacing: 8
     function get(key, def) { return Config.value("input", key, def) }
-    function set(key, v) { Config.setValue("input", key, v) }
+    function set(key, v) { Config.setValue("input", key, v); ProcessLauncher.launchProgram("mux-wayfire-conf") }
     property int rev: 0
 
     Text { text: "Mouse & Touchpad"; color: Theme.accent; font.family: Theme.displayFont; font.pixelSize: Theme.fontLarge }
     SettingRow {
         title: "Pointer speed"
-        description: "Stored in ~/.config/mux/mux.conf."
+        description: "-1.0 (slow) to 1.0 (fast)."
         HudSlider { width: 220; from: -100; to: 100; stepSize: 5; value: page.get("pointerSpeed", 0) * 100; onMoved: page.set("pointerSpeed", Math.round(value) / 100) }
     }
     SettingRow {
@@ -35,7 +35,7 @@ ColumnLayout {
     }
     Text {
         Layout.fillWidth: true; wrapMode: Text.WordWrap
-        text: "These choices are saved, but the muxOS compositor does not apply them to the input devices yet. Qt's Wayland compositor has no built-in libinput settings, so applying them needs compositor work that is still open. Pointers and touchpads currently use libinput defaults."
-        color: Theme.danger; font.family: Theme.uiFont; font.pixelSize: Theme.fontSmall
+        text: "Changes are written to ~/.config/mux/wayfire.ini and applied live by the Wayfire compositor (libinput). Multi-finger gestures: three fingers up = window overview."
+        color: Theme.textDim; font.family: Theme.uiFont; font.pixelSize: Theme.fontSmall
     }
 }

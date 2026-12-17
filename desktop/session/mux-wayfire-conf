@@ -1,0 +1,34 @@
+#!/bin/sh
+# mux-wayfire-conf - build ~/.config/mux/wayfire.ini from the system default plus the user's choices
+# (keyboard layout from /etc/default/keyboard, "Mouse & Touchpad" settings from mux.conf).
+# Wayfire reloads the file when it changes, so Settings can call this to apply changes live.
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/mux/mux.conf"
+OUT="${XDG_CONFIG_HOME:-$HOME/.config}/mux/wayfire.ini"
+BASE=/usr/share/mux/wayfire.ini
+conf() { [ -f "$CONF" ] && sed -n "/^\[$1\]/,/^\[/{s/^$2=//p}" "$CONF" | head -n1; }
+setkey() { sed -i "s|^$1 = .*|$1 = $2|" "$TMP"; }
+boolkey() { case "$2" in true|1) setkey "$1" true ;; false|0) setkey "$1" false ;; esac; }
+
+mkdir -p "$(dirname "$OUT")"
+TMP=$(mktemp "$OUT.XXXXXX") || exit 1
+cp "$BASE" "$TMP"
+
+if [ -f /etc/default/keyboard ]; then
+    # shellcheck disable=SC1091
+    . /etc/default/keyboard
+    [ -n "$XKBLAYOUT" ] && setkey xkb_layout "$XKBLAYOUT"
+    [ -n "$XKBVARIANT" ] && sed -i "/^xkb_layout = /a xkb_variant = $XKBVARIANT" "$TMP"
+fi
+
+boolkey tap_to_click "$(conf input tapToClick)"
+boolkey natural_scroll "$(conf input naturalScroll)"
+boolkey left_handed_mode "$(conf input leftHanded)"
+SPEED=$(conf input pointerSpeed)
+if [ -n "$SPEED" ]; then
+    setkey mouse_cursor_speed "$SPEED"
+    setkey touchpad_cursor_speed "$SPEED"
+fi
+
+# write in place (same inode) so Wayfire's file watch keeps working
+cat "$TMP" > "$OUT"
+rm -f "$TMP"

@@ -94,15 +94,9 @@ if [ "$COMP" = "wayfire" ] && command -v wayfire >/dev/null 2>&1; then
     # wlroots compositor + mux-shell (layer-shell clients); Qt apps talk Wayland, X11 via XWayland.
     unset QT_QPA_PLATFORM QT_QPA_EGLFS_KMS_CONFIG QT_QPA_EGLFS_INTEGRATION
     export QT_QPA_PLATFORM=wayland XDG_CURRENT_DESKTOP=MUX XDG_SESSION_TYPE=wayland
-    # Per-user copy of wayfire.ini with the installed keyboard layout.
+    # Per-user wayfire.ini: system defaults + keyboard layout + Mouse & Touchpad settings.
     WCONF="${XDG_CONFIG_HOME:-$HOME/.config}/mux/wayfire.ini"
-    mkdir -p "$(dirname "$WCONF")"
-    cp /usr/share/mux/wayfire.ini "$WCONF"
-    if [ -f /etc/default/keyboard ]; then
-        . /etc/default/keyboard
-        [ -n "$XKBLAYOUT" ] && sed -i "s/^xkb_layout = .*/xkb_layout = $XKBLAYOUT/" "$WCONF"
-        [ -n "$XKBVARIANT" ] && sed -i "/^xkb_layout = /a xkb_variant = $XKBVARIANT" "$WCONF"
-    fi
+    mux-wayfire-conf || cp /usr/share/mux/wayfire.ini "$WCONF"
     if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
         exec dbus-run-session -- wayfire -c "$WCONF"
     fi

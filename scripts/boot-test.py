@@ -185,6 +185,8 @@ for k in ["kp_1", "kp_2", "kp_3", "kp_enter", "ctrl-d"]:
     mon("sendkey " + k); time.sleep(0.5)
 time.sleep(2); screenshot()
 run("numpad", "od -c /tmp/np.txt | head -3", 20)
+# Mouse & Touchpad settings -> wayfire.ini (live reload)
+run("input conf", "printf '[input]\\nnaturalScroll=true\\ntapToClick=true\\npointerSpeed=0.3\\n' >> ~/.config/mux/mux.conf; mux-wayfire-conf; sleep 3; grep -n 'natural_scroll\\|tap_to_click\\|cursor_speed\\|numlock\\|xkb_' ~/.config/mux/wayfire.ini; grep -a -i 'reload' /home/muxos/.local/state/mux/session.log | tail -3", 30)
 # MUX terminal: run the compiled program
 send("R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W nohup mux-terminal </dev/null >/tmp/term.log 2>&1 &\n"); pump(2)
 time.sleep(12)
