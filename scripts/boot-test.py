@@ -162,22 +162,8 @@ def typ(text):
     for c in text:
         mon("sendkey " + names.get(c, c)); time.sleep(0.2)
 
-mon("sendkey meta_l-l"); time.sleep(10); screenshot()      # Super+L -> lock overlay
-typ("li"); time.sleep(2); screenshot()                      # keys must reach the field without clicking
-click(screen[0] * 0.50, screen[1] * 0.62); time.sleep(1)   # (fallback: click the field)
-typ("ve"); time.sleep(1); screenshot()
-mon("sendkey ret"); time.sleep(5); screenshot()
-run("unlock log", "grep -a -i 'lock\\|pam\\|auth' /home/muxos/.local/state/mux/session.log | grep -av 'XML\\|always_binding\\|release_binding\\|repeatable_binding' | tail -10", 30)
-# make sure the shell is unlocked for the following tests
-run("restart shell", "R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); pkill mux-shell; sleep 1; XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W WAYFIRE_SOCKET=$(ls /tmp/wayfire-*.socket | head -1) nohup mux-shell </dev/null >/tmp/shell2.log 2>&1 & sleep 8; pgrep -a mux-shell", 30)
 # audio
 run("audio", "aplay -l | head -8; wpctl status | sed -n 1,25p; timeout 6 speaker-test -t sine -l 1 -c 2 >/tmp/st.log 2>&1; echo speaker-test rc=$?; tail -3 /tmp/st.log", 60)
-# idle lock (swayidle -> lock request)
-run("idle", "pkill swayidle; R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W MUX_IDLE_SECONDS=20 nohup mux-idle </dev/null >/tmp/idle.log 2>&1 & sleep 2; pgrep -a swayidle | cut -c1-120; cat /tmp/idle.log", 30)
-time.sleep(40); screenshot()
-time.sleep(5); screenshot()
-typ("live\n"); time.sleep(6); screenshot()
-run("restart shell 2", "R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); pkill mux-shell; sleep 1; XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W WAYFIRE_SOCKET=$(ls /tmp/wayfire-*.socket | head -1) nohup mux-shell </dev/null >/tmp/shell3.log 2>&1 & sleep 8; pgrep -a mux-shell", 30)
 # numpad in an X11 terminal (NumLock off by default on many laptops)
 send("R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); rm -f /tmp/np.txt; XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W DISPLAY=:0 nohup xterm -geometry 40x6+300+200 -e sh -c 'cat > /tmp/np.txt' </dev/null >/dev/null 2>&1 &\n"); pump(2)
 time.sleep(8)
@@ -194,9 +180,20 @@ typ("/tmp/h\n"); time.sleep(3)
 typ("sudo apt-get install -y wget >/dev/null 2>&1; echo apt-ok $?\n"); time.sleep(6); screenshot()
 # Wi-Fi: virtual radios (mac80211_hwsim) + hostapd, then the Quick Settings Wi-Fi list
 run("wifi setup", "sudo -n modprobe mac80211_hwsim radios=2; sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y hostapd iw | tail -2; sudo -n nmcli radio wifi on; sleep 3; nmcli -t device | head; iw dev | grep Interface", 400)
-run("wifi ap", "sudo -n nmcli device set wlan1 managed no; printf 'interface=wlan1\\ndriver=nl80211\\nssid=MUX-Test\\nhw_mode=g\\nchannel=1\\nwpa=2\\nwpa_passphrase=muxtest123\\nwpa_key_mgmt=WPA-PSK\\nrsn_pairwise=CCMP\\n' > /tmp/hostapd.conf; sudo -n hostapd -B /tmp/hostapd.conf | tail -3; sleep 3; sudo -n nmcli device wifi rescan; sleep 4; nmcli -t -f SSID,SIGNAL device wifi list", 90)
+run("wifi ap", "sudo -n nmcli device set wlan1 managed no; printf 'interface=wlan1\\ndriver=nl80211\\nssid=MUX-Test\\nhw_mode=g\\nchannel=1\\nwpa=2\\nwpa_passphrase=muxtest123\\nwpa_key_mgmt=WPA-PSK\\nrsn_pairwise=CCMP\\n' > /tmp/hostapd.conf; sudo -n hostapd -B /tmp/hostapd.conf | tail -3; sleep 3; sudo -n nmcli device wifi rescan; sleep 8; nmcli -t -f SSID,SIGNAL device wifi list; sudo -n iw dev wlan0 scan | grep -i ssid | head -3", 90)
 time.sleep(6)
 click(screen[0] * 0.92, 26); time.sleep(10); screenshot()
+# ---- lock screen (swaylock + Wayfire session-lock): password check, Super+L, wrong then right password, idle lock ----
+run("pwcheck", "echo live | /sbin/unix_chkpwd muxos nullok; echo unix_chkpwd-rc=$?; echo wrong | /sbin/unix_chkpwd muxos nullok; echo wrong-rc=$?", 20)
+mon("sendkey meta_l-l"); time.sleep(6); screenshot()
+run("lock procs", "pgrep -a swaylock | cut -c1-80", 20)
+typ("wrongpw\n"); time.sleep(4); screenshot()
+typ("live\n"); time.sleep(5); screenshot()
+run("after unlock", "pgrep -a swaylock | cut -c1-80; echo swaylock-check-done", 20)
+run("idle", "pkill swayidle; R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W MUX_IDLE_SECONDS=20 nohup mux-idle </dev/null >/tmp/idle.log 2>&1 & sleep 2; pgrep -a swayidle | cut -c1-120; cat /tmp/idle.log", 30)
+time.sleep(35); screenshot()
+typ("live\n"); time.sleep(5); screenshot()
+run("after idle unlock", "pgrep -a swaylock | cut -c1-80; echo idle-check-done", 20)
 buf = b""
 send("echo '### WM log'; grep -a 'WM:' /home/muxos/.local/state/mux/session.log | tail -20 | cut -c1-220; echo @@END@@\n"); pump(4)
 report.write(buf.decode(errors="replace").replace("\r", "") + "\n")

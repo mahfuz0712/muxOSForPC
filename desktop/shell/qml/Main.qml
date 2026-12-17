@@ -16,30 +16,13 @@ QtObject {
         MuxLayer.setInteractive(ow, overlayOpen)
         if (overlayOpen) ow.requestActivate()
     }
-    onLockedChanged: if (locked) lw.requestActivate()
 
     function closeOverlays() { launcherOpen = false; quickOpen = false; powerOpen = false }
 
-    property bool locked: false
-    // Super+L (Wayfire [command]) writes "1" to this file; polled here.
-    readonly property string lockRequestFile: FileOps.runtimeDir() + "/mux-lock-request"
-    property Timer lockPoll: Timer {
-        interval: 400; running: true; repeat: true
-        onTriggered: {
-            if (root.lockRequestFile.length > 20 && FileOps.exists(root.lockRequestFile)
-                    && FileOps.readText(root.lockRequestFile).trim() === "1") {
-                FileOps.writeText(root.lockRequestFile, "0")
-                SessionActions.lock()
-            }
-        }
-    }
     property Connections lockHandler: Connections {
         target: SessionActions
-        function onLockRequested() { root.closeOverlays(); root.locked = true }
-    }
-    property Connections unlockHandler: Connections {
-        target: LockSession
-        function onSucceeded() { root.locked = false }
+        // swaylock + Wayfire's session-lock plugin (see desktop/session/mux-lock)
+        function onLockRequested() { root.closeOverlays(); ProcessLauncher.launchProgram("mux-lock") }
     }
 
     // Task tabs: window list comes from Wayfire's IPC (see WayfireIpc.cpp). The model has the same
@@ -153,17 +136,5 @@ QtObject {
             visible: root.powerOpen
             onCloseRequested: root.powerOpen = false
         }
-    }
-
-    // ---- lock screen: full-screen overlay with exclusive keyboard, pure black theme from LockThemes ----
-    // The window is only mapped while locked (exclusive keyboard focus is granted on map); its QML is
-    // loaded at startup so locking is instant.
-    property Window lockWin: Window {
-        id: lw
-        color: "black"
-        visible: false
-        Component.onCompleted: MuxLayer.configure(lw, "lock")
-        Binding { target: lw; property: "visible"; value: root.locked }
-        LockLayer { anchors.fill: parent; active: true }
     }
 }

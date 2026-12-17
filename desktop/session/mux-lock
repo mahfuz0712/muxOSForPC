@@ -1,0 +1,14 @@
+#!/bin/sh
+# mux-lock - lock the screen (swaylock via Wayfire's session-lock plugin / ext-session-lock-v1).
+# The compositor blanks every output and only hands input to the lock client, so this is a real lock.
+pgrep -x swaylock >/dev/null 2>&1 && exit 0
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/mux/mux.conf"
+ACC=$( [ -f "$CONF" ] && sed -n '/^\[appearance\]/,/^\[/{s/^accent=//p}' "$CONF" | head -n1 )
+ACC=$(printf '%s' "${ACC:-00D9F5}" | tr -d '#')
+exec swaylock -f -c 000000 \
+    --inside-color 000000 --inside-clear-color 000000 --inside-ver-color 000000 --inside-wrong-color 000000 \
+    --ring-color "$ACC" --ring-clear-color "$ACC" --ring-ver-color "$ACC" --ring-wrong-color ff3b30 \
+    --line-color 00000000 --line-clear-color 00000000 --line-ver-color 00000000 --line-wrong-color 00000000 \
+    --separator-color 00000000 --text-color "$ACC" --text-clear-color "$ACC" --text-ver-color "$ACC" \
+    --text-wrong-color ff3b30 --key-hl-color "$ACC" --bs-hl-color ff3b30 \
+    --font "JetBrains Mono" --indicator-radius 100 --indicator-thickness 6 --show-failed-attempts
