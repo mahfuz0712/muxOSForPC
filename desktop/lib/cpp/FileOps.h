@@ -21,6 +21,7 @@ public:
     bool hasClipboard() const;
 
     Q_INVOKABLE QString homePath() const;
+    Q_INVOKABLE QString runtimeDir() const;
     Q_INVOKABLE QString desktopPath() const;
     Q_INVOKABLE QString trashPath() const;
     Q_INVOKABLE QString urlToPath(const QUrl &url) const;

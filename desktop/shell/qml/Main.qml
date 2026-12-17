@@ -14,10 +14,26 @@ QtObject {
 
     function closeOverlays() { launcherOpen = false; quickOpen = false; powerOpen = false }
 
+    property bool locked: false
+    // Super+L (Wayfire [command]) writes "1" to this file; polled here.
+    readonly property string lockRequestFile: FileOps.runtimeDir() + "/mux-lock-request"
+    property Timer lockPoll: Timer {
+        interval: 400; running: true; repeat: true
+        onTriggered: {
+            if (root.lockRequestFile.length > 20 && FileOps.exists(root.lockRequestFile)
+                    && FileOps.readText(root.lockRequestFile).trim() === "1") {
+                FileOps.writeText(root.lockRequestFile, "0")
+                SessionActions.lock()
+            }
+        }
+    }
     property Connections lockHandler: Connections {
         target: SessionActions
-        // Screen lock under Wayfire: swaylock (ext-session-lock, PAM). Pure black, no wallpaper.
-        function onLockRequested() { ProcessLauncher.launchProgram("swaylock", ["-f", "-c", "000000", "--indicator-radius", "80", "--ring-color", Config.accentColor, "--key-hl-color", Config.accentColor]) }
+        function onLockRequested() { root.closeOverlays(); root.locked = true }
+    }
+    property Connections unlockHandler: Connections {
+        target: LockSession
+        function onSucceeded() { root.locked = false }
     }
 
     // Task tabs: window list comes from Wayfire's IPC (see WayfireIpc.cpp). The model has the same
@@ -133,5 +149,15 @@ QtObject {
             visible: root.powerOpen
             onCloseRequested: root.powerOpen = false
         }
+    }
+
+    // ---- lock screen: full-screen overlay with exclusive keyboard, pure black theme from LockThemes ----
+    property Window lockWin: Window {
+        id: lw
+        color: "black"
+        visible: false
+        Component.onCompleted: MuxLayer.configure(lw, "lock")
+        Binding { target: lw; property: "visible"; value: root.locked }
+        LockLayer { anchors.fill: parent; active: root.locked }
     }
 }

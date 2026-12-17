@@ -27,6 +27,12 @@ void MuxLayer::configure(QWindow *window, const QString &role, int exclusiveZone
         ls->setLayer(Window::LayerTop);
         ls->setAnchors(Window::Anchors(Window::AnchorBottom));
         ls->setMargins(QMargins(0, 0, 0, 6));
+    } else if (role == QLatin1String("lock")) {
+        // Full-screen overlay that takes the keyboard exclusively (Wayfire 0.9 has no ext-session-lock).
+        ls->setLayer(Window::LayerOverlay);
+        ls->setAnchors(Window::Anchors(Window::AnchorTop | Window::AnchorBottom | Window::AnchorLeft | Window::AnchorRight));
+        ls->setExclusiveZone(-1);
+        ls->setKeyboardInteractivity(Window::KeyboardInteractivityExclusive);
     } else { // overlay
         ls->setLayer(Window::LayerOverlay);
         ls->setAnchors(Window::Anchors(Window::AnchorTop | Window::AnchorBottom | Window::AnchorLeft | Window::AnchorRight));

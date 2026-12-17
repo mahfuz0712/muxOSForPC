@@ -148,15 +148,18 @@ run("toolchain versions", "gcc --version | head -1; g++ --version | head -1; cma
 run("compile hello", "printf '#include <iostream>\\nint main(){std::cout<<\"hello from g++\"<<std::endl;}\\n' > /tmp/h.cpp && g++ /tmp/h.cpp -o /tmp/h && /tmp/h", 90)
 run("download vscode", "wget -q -O /tmp/code.deb 'https://code.visualstudio.com/sha/download?build=stable&os=linux-deb-x64'; ls -la /tmp/code.deb; file /tmp/code.deb | cut -c1-100", 600)
 run("install vscode", "sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y /tmp/code.deb | tail -4; which code; dpkg -l code | tail -1", 900)
-send("R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W nohup code --user-data-dir=/tmp/vsc --ozone-platform=wayland /tmp/h.cpp >/tmp/code.log 2>&1 &\n"); pump(2)
+send("R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W nohup code </dev/null --user-data-dir=/tmp/vsc --ozone-platform=wayland /tmp/h.cpp >/tmp/code.log 2>&1 &\n"); pump(2)
 time.sleep(60); screenshot(); time.sleep(10); screenshot()
 run("vscode process", "pgrep -a code | head -2 | cut -c1-120; tail -5 /tmp/code.log", 30)
 # Quick Settings (Wi-Fi list) and lock screen
 click(screen[0] * 0.92, 26); time.sleep(3); screenshot()
 mon("sendkey esc"); time.sleep(2)
-run("lock", "R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W nohup swaylock -f -c 000000 >/tmp/lock.log 2>&1; sleep 3; pgrep -a swaylock; cat /tmp/lock.log", 30)
+run("shell log", "grep -a -i 'qml\\|error\\|warn\\|WAYFIRE' /home/muxos/.local/state/mux/session.log | grep -av IconProvider | grep -av Failed.to.get.image | tail -25", 30)
+run("lock", "echo 1 > /run/user/$(id -u)/mux-lock-request; sleep 4; echo requested", 30)
 time.sleep(2); screenshot()
-run("unlock", "pkill swaylock; sleep 1; pgrep -a swaylock; echo done", 20)
+for k in ["l", "i", "v", "e", "ret"]:
+    mon("sendkey " + k); time.sleep(0.4)
+time.sleep(4); screenshot()
 buf = b""
 send("echo '### WM log'; grep -a 'WM:' /home/muxos/.local/state/mux/session.log | tail -20 | cut -c1-220; echo @@END@@\n"); pump(4)
 report.write(buf.decode(errors="replace").replace("\r", "") + "\n")

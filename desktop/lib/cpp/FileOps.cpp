@@ -30,6 +30,7 @@ bool FileOps::hasClipboard() const
 }
 
 QString FileOps::homePath() const { return QDir::homePath(); }
+QString FileOps::runtimeDir() const { return qEnvironmentVariable("XDG_RUNTIME_DIR"); }
 
 QString FileOps::desktopPath() const
 {
