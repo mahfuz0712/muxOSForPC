@@ -13,7 +13,7 @@ endforeach()
 mux_add_app(mux-shell
     URI MuxShell
     MAIN main.cpp
-    SOURCES MuxLayer.h MuxLayer.cpp
+    SOURCES MuxLayer.h MuxLayer.cpp WayfireIpc.h WayfireIpc.cpp
     QML_FILES
         qml/Main.qml
         ${_shared_qml}

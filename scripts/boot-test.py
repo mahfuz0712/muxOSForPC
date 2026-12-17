@@ -15,7 +15,7 @@ accel = "kvm" if os.access("/dev/kvm", os.W_OK) else "tcg"
 print("accel", accel, flush=True)
 for p in ("/tmp/qmon.sock", "/tmp/qser.sock", "/tmp/qqmp.sock"):
     if os.path.exists(p): os.unlink(p)
-q = subprocess.Popen(["qemu-system-x86_64", "-machine", f"q35,accel={accel}", "-m", "4096", "-smp", "2",
+q = subprocess.Popen(["qemu-system-x86_64", "-machine", f"q35,accel={accel}", "-m", "8192", "-smp", "2",
     "-drive", f"if=pflash,format=raw,readonly=on,file={ovmf}",
     *(["-device", "qemu-xhci,id=usbx", "-drive", f"if=none,id=stick,format=raw,readonly=on,file={iso}",
        "-device", "usb-storage,bus=usbx.0,drive=stick,bootindex=1"] if os.environ.get("USB") == "1" else ["-cdrom", iso, "-boot", "d"]),
@@ -131,14 +131,32 @@ report.write(buf.decode(errors="replace").replace("\r", "") + "\n")
 buf = b""
 send("echo '### session'; ls /run/user/$(id -u) | head; pgrep -a 'wayfire|mux-shell|muxwm' | cut -c1-120; echo @@END@@\n"); pump(5)
 report.write(buf.decode(errors="replace").replace("\r", "") + "\n"); report.flush()
-# open apps in the Wayfire session (Wayland sockets: wayland-1 / wayland-0)
-send("R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | tail -1); echo W=$W; XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W nohup mux-files >/tmp/wf-files.log 2>&1 & sleep 8; XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W DISPLAY=:0 nohup xterm -geometry 60x10+300+200 -e sh -c 'echo X11 works; sleep 60' >/tmp/xterm.log 2>&1 & sleep 6; echo '### apps'; head -3 /tmp/wf-files.log /tmp/xterm.log; echo @@END@@\n"); pump(22)
-screenshot()
-for k in ["meta_l-left"]:
-    mon("sendkey " + k); time.sleep(3); screenshot()
-buf = b""
-send("echo '### wayfire apps'; pgrep -a 'xterm|mux-files|Xwayland' | cut -c1-100; grep -a -i 'error\\|warn\\|fail' /home/muxos/.local/state/mux/session.log | tail -15 | cut -c1-200; echo @@END@@\n"); pump(6)
-report.write(buf.decode(errors="replace").replace("\r", "") + "\n"); report.flush()
+# ---- developer workflow: apt (gcc, g++, cmake, ninja), wget, VS Code .deb, lock screen ----
+def run(title, cmd, timeout=300):
+    global buf
+    buf = b""
+    send(f"echo '### {title}'; {cmd} 2>&1 | cut -c1-200; echo @@END@@\n")
+    t0 = time.time()
+    while buf.count(b"@@END@@\r\n") < 2 and time.time() - t0 < timeout:
+        pump(2)
+    report.write(buf.decode(errors="replace").replace("\r", "") + "\n"); report.flush()
+
+run("sudo", "sudo -n true; echo rc=$?", 30)
+run("apt update", "sudo -n apt-get update | tail -3", 240)
+run("apt install toolchain", "sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y gcc g++ cmake ninja-build wget | tail -4", 900)
+run("toolchain versions", "gcc --version | head -1; g++ --version | head -1; cmake --version | head -1; ninja --version; wget --version | head -1", 60)
+run("compile hello", "printf '#include <iostream>\\nint main(){std::cout<<\"hello from g++\"<<std::endl;}\\n' > /tmp/h.cpp && g++ /tmp/h.cpp -o /tmp/h && /tmp/h", 90)
+run("download vscode", "wget -q -O /tmp/code.deb 'https://code.visualstudio.com/sha/download?build=stable&os=linux-deb-x64'; ls -la /tmp/code.deb; file /tmp/code.deb | cut -c1-100", 600)
+run("install vscode", "sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y /tmp/code.deb | tail -4; which code; dpkg -l code | tail -1", 900)
+send("R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W nohup code --user-data-dir=/tmp/vsc --ozone-platform=wayland /tmp/h.cpp >/tmp/code.log 2>&1 &\n"); pump(2)
+time.sleep(60); screenshot(); time.sleep(10); screenshot()
+run("vscode process", "pgrep -a code | head -2 | cut -c1-120; tail -5 /tmp/code.log", 30)
+# Quick Settings (Wi-Fi list) and lock screen
+click(screen[0] * 0.92, 26); time.sleep(3); screenshot()
+mon("sendkey esc"); time.sleep(2)
+run("lock", "R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W nohup swaylock -f -c 000000 >/tmp/lock.log 2>&1; sleep 3; pgrep -a swaylock; cat /tmp/lock.log", 30)
+time.sleep(2); screenshot()
+run("unlock", "pkill swaylock; sleep 1; pgrep -a swaylock; echo done", 20)
 buf = b""
 send("echo '### WM log'; grep -a 'WM:' /home/muxos/.local/state/mux/session.log | tail -20 | cut -c1-220; echo @@END@@\n"); pump(4)
 report.write(buf.decode(errors="replace").replace("\r", "") + "\n")

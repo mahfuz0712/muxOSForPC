@@ -44,7 +44,7 @@ WaylandCompositor {
 
     XdgShell {
         onToplevelCreated: (toplevel, xdgSurface) =>
-            surfaces.append({ shellSurface: xdgSurface, minimized: false, zOrder: 0 })
+            surfaces.append({ shellSurface: xdgSurface, appId: "", minimized: false, zOrder: 0 })
     }
 
     WaylandOutput {

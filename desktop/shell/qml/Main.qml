@@ -20,11 +20,36 @@ QtObject {
         function onLockRequested() { ProcessLauncher.launchProgram("swaylock", ["-f", "-c", "000000", "--indicator-radius", "80", "--ring-color", Config.accentColor, "--key-hl-color", Config.accentColor]) }
     }
 
-    // Stand-in for the compositor's window list until wlr-foreign-toplevel is wired up (stage 4).
+    // Task tabs: window list comes from Wayfire's IPC (see WayfireIpc.cpp). The model has the same
+    // shape the compositor shell used, so TaskTabs.qml is shared.
     property QtObject taskShell: QtObject {
+        id: ts
         property int zTop: 1
-        property ListModel surfaces: ListModel {}
-        function raiseWindow(i) {}
+        property bool syncing: false
+        property ListModel surfaces: ListModel {
+            onDataChanged: (tl, br, roles) => {
+                if (ts.syncing) return
+                for (let i = tl.row; i <= br.row; ++i)
+                    WayfireIpc.setMinimized(get(i).viewId, get(i).minimized)
+            }
+        }
+        function raiseWindow(i) {
+            const it = surfaces.get(i)
+            if (it.minimized) WayfireIpc.setMinimized(it.viewId, false)
+            WayfireIpc.focus(it.viewId)
+        }
+        property Connections ipc: Connections {
+            target: WayfireIpc
+            function onViewsChanged() {
+                ts.syncing = true
+                const v = WayfireIpc.views
+                ts.surfaces.clear()
+                for (let i = 0; i < v.length; ++i)
+                    ts.surfaces.append({ viewId: v[i].id, shellSurface: 0, appId: v[i].appId,
+                                         minimized: v[i].minimized, zOrder: v[i].activated ? 1 : 0 })
+                ts.syncing = false
+            }
+        }
     }
 
     // ---- wallpaper + desktop icons ----
