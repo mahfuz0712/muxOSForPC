@@ -40,7 +40,7 @@ a simpler frame; exact chamfers are not possible with server decorations in Wayf
 4. **Lock screen** through ext-session-lock; settings pages write `wayfire.ini` (touchpad, display via `wlr-randr`/`kanshi`-style output config).
 5. Remove `muxwm` once stage 3-4 are verified on real hardware.
 
-Until stage 3 is done the Qt compositor stays the default session.
+Stages 2-3 are done and verified in QEMU (see STATUS.md, round 4): Wayfire + mux-shell is the default session; muxwm is the fallback.
 
 ## Status
 

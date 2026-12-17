@@ -62,3 +62,15 @@ sign-in, not yet observed), the "Graphical Install" entry opening the installer,
 snapping verified, mouse not).
 Known open: touchpad gestures and Mouse & Touchpad settings are not applied; no colour calibration; the live ISO still carries a
 `console=ttyS0` boot parameter used by the tests; zApps Store is the apt front end until its catalogue is defined.
+
+## Round 4: Wayfire + mux-shell is the default session (ISO run 49352239254, boot-test 151883796951)
+
+Checked in QEMU (CI, software rendering): the live session starts `wayfire` with `mux-shell` (layer-shell background, top panel,
+dock, desktop icons, Quick Settings/Launcher overlays). Settings pages and Files open as Wayland clients; Wayfire draws the window
+decorations; Super+Up/Left/Right tile; Firefox opens and typing in its address bar works (`hello123`); an X11 app (xterm) runs
+through XWayland (needed by tools such as airgeddon). The legacy Qt compositor `muxwm` remains as fallback
+(`[session] compositor=muxwm` in `~/.config/mux/mux.conf`).
+**Not verified**: touchpad tap/gestures and numpad (need real hardware), task tabs for running windows (the panel list is empty
+until `wlr-foreign-toplevel` is wired), swaylock lock screen and idle lock, Wi-Fi list in Quick Settings, window maximize vs
+panel/dock work area under Wayfire (Firefox maximized over the panel), duplicate title bar on MUX apps (client frame + Wayfire
+decoration), VirtualBox, real hardware, installed-system boot with the Wayfire session.
