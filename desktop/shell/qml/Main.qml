@@ -12,6 +12,15 @@ QtObject {
     property bool powerOpen: false
     readonly property bool overlayOpen: launcherOpen || quickOpen || powerOpen
 
+    onOverlayOpenChanged: {
+        MuxLayer.setInteractive(ow, overlayOpen)
+        if (overlayOpen) ow.requestActivate()
+    }
+    onLockedChanged: {
+        MuxLayer.setInteractive(lw, locked, true)
+        if (locked) lw.requestActivate()
+    }
+
     function closeOverlays() { launcherOpen = false; quickOpen = false; powerOpen = false }
 
     property bool locked: false
@@ -131,9 +140,7 @@ QtObject {
         id: ow
         color: "transparent"
         visible: false
-        Component.onCompleted: MuxLayer.configure(ow, "overlay")
-
-        Binding { target: ow; property: "visible"; value: root.overlayOpen }
+        Component.onCompleted: { MuxLayer.configure(ow, "overlay"); visible = true; MuxLayer.setInteractive(ow, false) }
 
         QuickSettingsPanel {
             visible: root.quickOpen
@@ -154,10 +161,9 @@ QtObject {
     // ---- lock screen: full-screen overlay with exclusive keyboard, pure black theme from LockThemes ----
     property Window lockWin: Window {
         id: lw
-        color: "black"
+        color: root.locked ? "black" : "transparent"
         visible: false
-        Component.onCompleted: MuxLayer.configure(lw, "lock")
-        Binding { target: lw; property: "visible"; value: root.locked }
+        Component.onCompleted: { MuxLayer.configure(lw, "lock"); visible = true; MuxLayer.setInteractive(lw, false) }
         LockLayer { anchors.fill: parent; active: root.locked }
     }
 }

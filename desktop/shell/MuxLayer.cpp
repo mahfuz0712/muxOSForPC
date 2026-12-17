@@ -1,6 +1,7 @@
 #include "MuxLayer.h"
 
 #include <LayerShellQt/Window>
+#include <QRegion>
 #include <QWindow>
 
 using LayerShellQt::Window;
@@ -46,4 +47,17 @@ void MuxLayer::setKeyboard(QWindow *window, bool wanted)
     if (Window *ls = Window::get(window))
         ls->setKeyboardInteractivity(wanted ? Window::KeyboardInteractivityOnDemand
                                             : Window::KeyboardInteractivityNone);
+}
+
+void MuxLayer::setInteractive(QWindow *window, bool on, bool exclusiveKeyboard)
+{
+    if (!window)
+        return;
+    // A 1x1 input region = effectively click-through; an empty mask = the whole surface takes input.
+    window->setMask(on ? QRegion() : QRegion(0, 0, 1, 1));
+    if (Window *ls = Window::get(window)) {
+        ls->setKeyboardInteractivity(!on ? Window::KeyboardInteractivityNone
+                                         : exclusiveKeyboard ? Window::KeyboardInteractivityExclusive
+                                                             : Window::KeyboardInteractivityOnDemand);
+    }
 }

@@ -152,11 +152,11 @@ send("R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); XDG_RUN
 time.sleep(60); screenshot(); time.sleep(10); screenshot()
 run("vscode process", "pgrep -a code | head -2 | cut -c1-120; tail -5 /tmp/code.log", 30)
 # Quick Settings (Wi-Fi list) and lock screen
-click(screen[0] * 0.92, 26); time.sleep(3); screenshot()
+click(screen[0] * 0.92, 26); time.sleep(8); screenshot()
 mon("sendkey esc"); time.sleep(2)
 run("shell log", "grep -a -i 'qml\\|error\\|warn\\|WAYFIRE' /home/muxos/.local/state/mux/session.log | grep -av IconProvider | grep -av Failed.to.get.image | tail -25", 30)
 run("lock", "echo 1 > /run/user/$(id -u)/mux-lock-request; sleep 4; echo requested", 30)
-time.sleep(2); screenshot()
+time.sleep(8); screenshot()
 for k in ["l", "i", "v", "e", "ret"]:
     mon("sendkey " + k); time.sleep(0.4)
 time.sleep(4); screenshot()
