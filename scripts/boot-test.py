@@ -19,6 +19,7 @@ q = subprocess.Popen(["qemu-system-x86_64", "-machine", f"q35,accel={accel}", "-
     "-drive", f"if=pflash,format=raw,readonly=on,file={ovmf}",
     *(["-device", "qemu-xhci,id=usbx", "-drive", f"if=none,id=stick,format=raw,readonly=on,file={iso}",
        "-device", "usb-storage,bus=usbx.0,drive=stick,bootindex=1"] if os.environ.get("USB") == "1" else ["-cdrom", iso, "-boot", "d"]),
+    "-audiodev", "none,id=snd0", "-device", "intel-hda", "-device", "hda-duplex,audiodev=snd0",
     "-vga", "virtio", "-display", "none", "-device", "qemu-xhci", "-device", "usb-tablet",
     "-qmp", "unix:/tmp/qqmp.sock,server,nowait",
     "-serial", "unix:/tmp/qser.sock,server,nowait", "-monitor", "unix:/tmp/qmon.sock,server,nowait"])
@@ -155,11 +156,41 @@ run("vscode process", "pgrep -a code | head -2 | cut -c1-120; tail -5 /tmp/code.
 click(screen[0] * 0.92, 26); time.sleep(8); screenshot()
 mon("sendkey esc"); time.sleep(2)
 run("shell log", "grep -a -i 'qml\\|error\\|warn\\|WAYFIRE' /home/muxos/.local/state/mux/session.log | grep -av IconProvider | grep -av Failed.to.get.image | tail -25", 30)
+
+def typ(text):
+    names = {" ": "spc", "/": "slash", ".": "dot", "-": "minus", "\n": "ret"}
+    for c in text:
+        mon("sendkey " + names.get(c, c)); time.sleep(0.2)
+
 run("lock", "echo 1 > /run/user/$(id -u)/mux-lock-request; sleep 4; echo requested", 30)
 time.sleep(8); screenshot()
-for k in ["l", "i", "v", "e", "ret"]:
-    mon("sendkey " + k); time.sleep(0.4)
-time.sleep(4); screenshot()
+typ("live"); time.sleep(2); screenshot()          # characters should show as dots in the field
+mon("sendkey ret"); time.sleep(3); screenshot()
+time.sleep(5); screenshot()
+run("unlock log", "grep -a -i 'lock\\|pam\\|auth' /home/muxos/.local/state/mux/session.log | tail -10", 30)
+# audio
+run("audio", "aplay -l | head -8; wpctl status | sed -n 1,25p; timeout 6 speaker-test -t sine -l 1 -c 2 >/tmp/st.log 2>&1; echo speaker-test rc=$?; tail -3 /tmp/st.log", 60)
+# idle lock (swayidle -> lock request)
+run("idle", "pkill swayidle; R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W MUX_IDLE_SECONDS=20 nohup mux-idle </dev/null >/tmp/idle.log 2>&1 & sleep 2; pgrep -a swayidle | cut -c1-120; cat /tmp/idle.log", 30)
+time.sleep(40); screenshot()
+typ("live\n"); time.sleep(6); screenshot()
+# numpad in an X11 terminal (NumLock off by default on many laptops)
+send("R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); rm -f /tmp/np.txt; XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W DISPLAY=:0 nohup xterm -geometry 40x6+300+200 -e sh -c 'cat > /tmp/np.txt' </dev/null >/dev/null 2>&1 &\n"); pump(2)
+time.sleep(8)
+for k in ["kp_1", "kp_2", "kp_3", "kp_enter", "ctrl-d"]:
+    mon("sendkey " + k); time.sleep(0.5)
+time.sleep(2)
+run("numpad", "od -c /tmp/np.txt | head -3", 20)
+# MUX terminal: run the compiled program
+send("R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W nohup mux-terminal </dev/null >/tmp/term.log 2>&1 &\n"); pump(2)
+time.sleep(12)
+typ("/tmp/h\n"); time.sleep(3)
+typ("sudo apt-get install -y wget >/dev/null 2>&1; echo apt-ok $?\n"); time.sleep(6); screenshot()
+# Wi-Fi: virtual radios (mac80211_hwsim) + hostapd, then the Quick Settings Wi-Fi list
+run("wifi setup", "sudo -n modprobe mac80211_hwsim radios=2; sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y hostapd iw | tail -2; sudo -n nmcli radio wifi on; sleep 3; nmcli -t device | head; iw dev | grep Interface", 400)
+run("wifi ap", "sudo -n nmcli device set wlan1 managed no; printf 'interface=wlan1\\ndriver=nl80211\\nssid=MUX-Test\\nhw_mode=g\\nchannel=1\\nwpa=2\\nwpa_passphrase=muxtest123\\nwpa_key_mgmt=WPA-PSK\\nrsn_pairwise=CCMP\\n' > /tmp/hostapd.conf; sudo -n hostapd -B /tmp/hostapd.conf | tail -3; sleep 3; sudo -n nmcli device wifi rescan; sleep 4; nmcli -t -f SSID,SIGNAL device wifi list", 90)
+time.sleep(6)
+click(screen[0] * 0.92, 26); time.sleep(10); screenshot()
 buf = b""
 send("echo '### WM log'; grep -a 'WM:' /home/muxos/.local/state/mux/session.log | tail -20 | cut -c1-220; echo @@END@@\n"); pump(4)
 report.write(buf.decode(errors="replace").replace("\r", "") + "\n")

@@ -2,6 +2,7 @@ usr/bin/muxwm
 usr/bin/mux-shell
 usr/bin/mux-greeter
 usr/bin/mux-session
+usr/bin/mux-idle
 usr/share/wayland-sessions/mux.desktop
 usr/share/mux
 usr/share/icons/mux

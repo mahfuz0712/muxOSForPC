@@ -1,4 +1,4 @@
-install(PROGRAMS mux-session DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(PROGRAMS mux-session mux-idle DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES mux.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/wayland-sessions)
 install(FILES pam.d/mux-lock DESTINATION ${CMAKE_INSTALL_SYSCONFDIR}/pam.d)
 install(FILES mux.conf DESTINATION ${CMAKE_INSTALL_SYSCONFDIR}/mux)

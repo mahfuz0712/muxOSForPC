@@ -44,7 +44,7 @@ libgbm1
 mesa-vulkan-drivers
 libinput-tools
 xkb-data
-wayfire
+wayfire swayidle
 xwayland
 xterm
 grim

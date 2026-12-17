@@ -1,0 +1,8 @@
+#!/bin/sh
+# mux-idle - lock the screen after the idle time set in Settings (Power & Lock).
+# Uses swayidle (ext-idle-notify); the lock request is picked up by mux-shell.
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/mux/mux.conf"
+MIN=$( [ -f "$CONF" ] && sed -n '/^\[lockscreen\]/,/^\[/{s/^timeout_minutes=//p}' "$CONF" | head -n1 )
+SECS="${MUX_IDLE_SECONDS:-$(( ${MIN:-10} * 60 ))}"
+[ "$SECS" -gt 0 ] 2>/dev/null || exit 0
+exec swayidle -w timeout "$SECS" 'echo 1 > "$XDG_RUNTIME_DIR/mux-lock-request"'

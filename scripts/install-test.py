@@ -180,7 +180,7 @@ if got:
     S = "echo muxtest1 | sudo -S "
     report = open(f"{out}/installed-report2.txt", "w")
     for line in ["loginctl list-sessions --no-legend", S + "journalctl -b -u greetd --no-pager | tail -15",
-                 "tail -25 /home/tester/.local/state/mux/session.log 2>&1", "systemctl is-system-running"]:
+                 "pgrep -a 'wayfire|mux-shell|swayidle' | cut -c1-100", "tail -25 /home/tester/.local/state/mux/session.log 2>&1", "systemctl is-system-running"]:
         buf[0] = b""
         send(f"echo '###'; {{ {line} ; }} 2>&1 | cut -c1-200; echo @@END@@\n")
         t0 = time.time()
