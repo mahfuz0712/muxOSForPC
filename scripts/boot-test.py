@@ -173,6 +173,12 @@ time.sleep(2); screenshot()
 run("numpad", "od -c /tmp/np.txt | head -3", 20)
 # Mouse & Touchpad settings -> wayfire.ini (live reload)
 run("input conf", "printf '[input]\\nnaturalScroll=true\\ntapToClick=true\\npointerSpeed=0.3\\n' >> ~/.config/mux/mux.conf; mux-wayfire-conf; sleep 3; grep -n 'natural_scroll\\|tap_to_click\\|cursor_speed\\|numlock\\|xkb_' ~/.config/mux/wayfire.ini; grep -a -i 'reload' /home/muxos/.local/state/mux/session.log | tail -3", 30)
+# desktop context menu (right click on the wallpaper) and Meta+Space launcher
+run("close apps", "pkill -f /usr/share/code; pkill firefox; pkill xterm; sleep 2; echo closed", 30)
+mon("sendkey esc"); time.sleep(1)
+click(screen[0] * 0.55, screen[1] * 0.45)
+mon("sendkey meta_l-spc"); time.sleep(5); screenshot(); mon("sendkey esc"); time.sleep(2)
+mon("sendkey esc"); time.sleep(1)
 # MUX terminal: run the compiled program
 send("R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W nohup mux-terminal </dev/null >/tmp/term.log 2>&1 &\n"); pump(2)
 time.sleep(12)

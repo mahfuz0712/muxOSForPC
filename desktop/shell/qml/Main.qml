@@ -10,6 +10,8 @@ QtObject {
     property bool launcherOpen: false
     property bool quickOpen: false
     property bool powerOpen: false
+    property bool contextOpen: false
+    property point menuPos: Qt.point(0, 0)
     readonly property bool overlayOpen: launcherOpen || quickOpen || powerOpen
 
     onOverlayOpenChanged: {
@@ -17,7 +19,45 @@ QtObject {
         if (overlayOpen) ow.requestActivate()
     }
 
-    function closeOverlays() { launcherOpen = false; quickOpen = false; powerOpen = false }
+    function closeOverlays() { launcherOpen = false; quickOpen = false; powerOpen = false; contextOpen = false }
+
+    // Wayfire key bindings (wayfire.ini [command]) write a word into this file; polled here.
+    readonly property string requestFile: FileOps.runtimeDir() + "/mux-shell-request"
+    property Timer requestPoll: Timer {
+        interval: 300; running: true; repeat: true
+        onTriggered: {
+            if (root.requestFile.length < 20 || !FileOps.exists(root.requestFile)) return
+            const w = FileOps.readText(root.requestFile).trim()
+            if (w === "") return
+            FileOps.writeText(root.requestFile, "")
+            if (w === "launcher") { const o = !root.launcherOpen; root.closeOverlays(); root.launcherOpen = o }
+        }
+    }
+
+    readonly property var contextModel: [
+        { id: "new", text: "Create New", icon: "file", submenu: [
+            { id: "new-folder", text: "Folder", icon: "folder" },
+            { id: "new-text", text: "Text Document", icon: "document" } ] },
+        { separator: true },
+        { id: "terminal", text: "Open in Terminal", icon: "terminal" },
+        { id: "paste", text: "Paste", icon: "paste", shortcut: "Ctrl+V", enabled: FileOps.hasClipboard },
+        { separator: true },
+        { id: "display", text: "Display Settings", icon: "display" },
+        { id: "appearance", text: "Appearance", icon: "settings" },
+        { separator: true },
+        { id: "about", text: "About This PC", icon: "info" }
+    ]
+    function runAction(id) {
+        switch (id) {
+        case "new-folder": FileOps.createFolder(FileOps.desktopPath()); break
+        case "new-text": FileOps.createTextFile(FileOps.desktopPath()); break
+        case "terminal": ProcessLauncher.openTerminal(FileOps.homePath()); break
+        case "paste": FileOps.paste(FileOps.desktopPath()); break
+        case "display": ProcessLauncher.openSettings("system"); break
+        case "appearance": ProcessLauncher.openSettings("appearance"); break
+        case "about": ProcessLauncher.openSettings("about"); break
+        }
+    }
 
     property Connections lockHandler: Connections {
         target: SessionActions
@@ -79,8 +119,22 @@ QtObject {
             }
             sourceSize: Qt.size(bg.width, bg.height)
         }
-        MouseArea { anchors.fill: parent; onPressed: root.closeOverlays() }
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onPressed: (m) => {
+                root.closeOverlays()
+                if (m.button === Qt.RightButton) { root.menuPos = Qt.point(m.x, m.y); root.contextOpen = true }
+            }
+        }
         DesktopIcons { x: 24; y: 18 }
+        HudMenu {
+            visible: root.contextOpen
+            x: Math.min(root.menuPos.x, bg.width - width - 8)
+            y: Math.min(root.menuPos.y, bg.height - height - 8)
+            model: root.contextModel
+            onTriggered: (e) => { root.contextOpen = false; root.runAction(e.id) }
+        }
     }
 
     // ---- top panel ----
@@ -136,5 +190,13 @@ QtObject {
             visible: root.powerOpen
             onCloseRequested: root.powerOpen = false
         }
+    }
+
+    // ---- Night Light: click-through warm tint over everything (colour overlay, not gamma) ----
+    property Window tintWin: Window {
+        id: tw
+        color: QuickSettings.nightLight ? Qt.rgba(1, 0.6, 0.24, 0.16) : "transparent"
+        visible: false
+        Component.onCompleted: { MuxLayer.configure(tw, "tint"); visible = true; MuxLayer.setInteractive(tw, false) }
     }
 }
