@@ -166,6 +166,10 @@ Item {
                     Layout.fillWidth: true
                     visible: QuickSettings.wifiAvailable && QuickSettings.wifiEnabled
                 }
+                BtList {
+                    Layout.fillWidth: true
+                    visible: QuickSettings.bluetoothAvailable && QuickSettings.bluetoothEnabled
+                }
                 HudSeparator { Layout.fillWidth: true }
 
                 // ---- sliders --------------------------------------------------------------------

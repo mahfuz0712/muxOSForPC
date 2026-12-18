@@ -59,6 +59,7 @@ qt_add_qml_module(mux
         qml/HudComboBox.qml
         qml/HudSeparator.qml
         qml/WifiList.qml
+        qml/BtList.qml
         qml/StatusCluster.qml
         qml/ClockPlate.qml
         qml/AvatarFrame.qml
