@@ -181,8 +181,8 @@ mon("sendkey meta_l-spc"); time.sleep(5); screenshot(); mon("sendkey esc"); time
 mon("sendkey esc"); time.sleep(1)
 # MUX terminal: run the compiled program
 send("R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W nohup mux-terminal </dev/null >/tmp/term.log 2>&1 &\n"); pump(2)
-time.sleep(12)
-typ("/tmp/h\n"); time.sleep(3)
+time.sleep(15)
+typ("  /tmp/h\n"); time.sleep(3)
 typ("sudo apt-get install -y wget >/dev/null 2>&1; echo apt-ok $?\n"); time.sleep(6); screenshot()
 # Wi-Fi: virtual radios (mac80211_hwsim) + hostapd, then the Quick Settings Wi-Fi list
 run("wifi setup", "sudo -n modprobe mac80211_hwsim radios=2; sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y hostapd iw | tail -2; sudo -n nmcli radio wifi on; sleep 3; nmcli -t device | head; iw dev | grep Interface", 400)

@@ -15,7 +15,7 @@ QtObject {
     readonly property bool overlayOpen: launcherOpen || quickOpen || powerOpen
 
     onOverlayOpenChanged: {
-        MuxLayer.setInteractive(ow, overlayOpen)
+        MuxLayer.setInteractive(ow, overlayOpen, true)
         if (overlayOpen) ow.requestActivate()
     }
 
