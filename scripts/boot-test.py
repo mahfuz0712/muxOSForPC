@@ -158,7 +158,7 @@ mon("sendkey esc"); time.sleep(2)
 run("shell log", "grep -a -i 'qml\\|error\\|warn\\|WAYFIRE' /home/muxos/.local/state/mux/session.log | grep -av IconProvider | grep -av Failed.to.get.image | tail -25", 30)
 
 def typ(text):
-    names = {" ": "spc", "/": "slash", ".": "dot", "-": "minus", "\n": "ret"}
+    names = {" ": "spc", "/": "slash", ".": "dot", "-": "minus", "\n": "ret", ";": "semicolon", ">": "shift-dot", "&": "shift-7", "$": "shift-4", "|": "shift-backslash", "?": "shift-slash", "_": "shift-minus", "=": "equal"}
     for c in text:
         mon("sendkey " + names.get(c, c)); time.sleep(0.2)
 
@@ -182,13 +182,18 @@ mon("sendkey esc"); time.sleep(1)
 # MUX terminal: run the compiled program
 send("R=/run/user/$(id -u); W=$(cd $R && ls -d wayland-[0-9] | head -1); XDG_RUNTIME_DIR=$R WAYLAND_DISPLAY=$W nohup mux-terminal </dev/null >/tmp/term.log 2>&1 &\n"); pump(2)
 time.sleep(15)
-typ("  /tmp/h\n"); time.sleep(3)
-typ("sudo apt-get install -y wget >/dev/null 2>&1; echo apt-ok $?\n"); time.sleep(6); screenshot()
+typ("    /tmp/h\n"); time.sleep(3)
+typ("sudo apt-get install -y wget >/dev/null 2>&1; echo apt-ok $?\n"); time.sleep(8); screenshot()
 # Wi-Fi: virtual radios (mac80211_hwsim) + hostapd, then the Quick Settings Wi-Fi list
 run("wifi setup", "sudo -n modprobe mac80211_hwsim radios=2; sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y hostapd iw | tail -2; sudo -n nmcli radio wifi on; sleep 3; nmcli -t device | head; iw dev | grep Interface", 400)
 run("wifi ap", "sudo -n nmcli device set wlan1 managed no; printf 'interface=wlan1\\ndriver=nl80211\\nssid=MUX-Test\\nhw_mode=g\\nchannel=1\\nwpa=2\\nwpa_passphrase=muxtest123\\nwpa_key_mgmt=WPA-PSK\\nrsn_pairwise=CCMP\\n' > /tmp/hostapd.conf; sudo -n hostapd -B /tmp/hostapd.conf | tail -3; sleep 3; sudo -n nmcli device wifi rescan; sleep 8; nmcli -t -f SSID,SIGNAL device wifi list; sudo -n iw dev wlan0 scan | grep -i ssid | head -3", 90)
 time.sleep(6)
 click(screen[0] * 0.92, 26); time.sleep(10); screenshot()
+# Quick Settings interaction (input-region fix): expand Wi-Fi list, then Esc, then click-outside
+click(screen[0] * 0.74, screen[1] * 0.478); time.sleep(10); screenshot()      # Wi-Fi networks row -> list
+mon("sendkey esc"); time.sleep(3); screenshot()                                # Esc must close the panel
+click(screen[0] * 0.92, 26); time.sleep(4)
+click(screen[0] * 0.30, screen[1] * 0.60); time.sleep(3); screenshot()        # click outside must close it
 # ---- lock screen (swaylock + Wayfire session-lock): password check, Super+L, wrong then right password, idle lock ----
 run("pwcheck", "echo live | /sbin/unix_chkpwd muxos nullok; echo unix_chkpwd-rc=$?; echo wrong | /sbin/unix_chkpwd muxos nullok; echo wrong-rc=$?", 20)
 mon("sendkey meta_l-l"); time.sleep(6); screenshot()
