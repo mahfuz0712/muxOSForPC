@@ -15,7 +15,7 @@ accel = "kvm" if os.access("/dev/kvm", os.W_OK) else "tcg"
 print("accel", accel, flush=True)
 for p in ("/tmp/qmon.sock", "/tmp/qser.sock", "/tmp/qqmp.sock"):
     if os.path.exists(p): os.unlink(p)
-q = subprocess.Popen(["qemu-system-x86_64", "-machine", f"q35,accel={accel}", "-m", "8192", "-smp", "2",
+q = subprocess.Popen(["qemu-system-x86_64", "-machine", f"q35,accel={accel}", "-m", os.environ.get("MEM", "8192"), "-smp", "2",
     "-drive", f"if=pflash,format=raw,readonly=on,file={ovmf}",
     *(["-device", "qemu-xhci,id=usbx", "-drive", f"if=none,id=stick,format=raw,readonly=on,file={iso}",
        "-device", "usb-storage,bus=usbx.0,drive=stick,bootindex=1"] if os.environ.get("USB") == "1" else ["-cdrom", iso, "-boot", "d"]),
@@ -174,8 +174,10 @@ run("numpad", "od -c /tmp/np.txt | head -3", 20)
 # Mouse & Touchpad settings -> wayfire.ini (live reload)
 run("input conf", "printf '[input]\\nnaturalScroll=true\\ntapToClick=true\\npointerSpeed=0.3\\n' >> ~/.config/mux/mux.conf; mux-wayfire-conf; sleep 3; grep -n 'natural_scroll\\|tap_to_click\\|cursor_speed\\|numlock\\|xkb_' ~/.config/mux/wayfire.ini; grep -a -i 'reload' /home/muxos/.local/state/mux/session.log | tail -3", 30)
 # desktop context menu (right click on the wallpaper) and Meta+Space launcher
+run("mem loaded (firefox + vscode + files open)", "echo MemTotal; free -m; echo; zramctl; swapon --show; echo; echo pressure; cat /proc/pressure/memory; echo; echo top-rss; ps -eo rss,comm --sort=-rss | head -14; echo; grep -a 'renderer' /home/muxos/.local/state/mux/session.log | tail -2; cat /proc/sys/vm/swappiness /proc/sys/vm/page-cluster; systemctl is-active earlyoom zramswap; cat /etc/default/earlyoom | grep -c ARGS", 40)
 run("close apps", "pkill -f /usr/share/code; pkill firefox; pkill xterm; sleep 2; echo closed", 30)
 mon("sendkey esc"); time.sleep(1)
+run("mem idle desktop (apps closed)", "echo MemTotal; free -m; echo; zramctl; swapon --show; echo; echo pressure; cat /proc/pressure/memory; echo; echo top-rss; ps -eo rss,comm --sort=-rss | head -14; echo; grep -a 'renderer' /home/muxos/.local/state/mux/session.log | tail -2; cat /proc/sys/vm/swappiness /proc/sys/vm/page-cluster; systemctl is-active earlyoom zramswap; cat /etc/default/earlyoom | grep -c ARGS", 40)
 click(screen[0] * 0.55, screen[1] * 0.45)
 mon("sendkey meta_l-spc"); time.sleep(5); screenshot(); mon("sendkey esc"); time.sleep(2)
 mon("sendkey esc"); time.sleep(1)

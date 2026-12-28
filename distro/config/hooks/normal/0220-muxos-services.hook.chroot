@@ -3,3 +3,9 @@ set -e
 systemctl enable mux-apt-refresh.service || true
 systemctl enable zramswap.service || true
 systemctl enable earlyoom.service || true
+# Memory / boot time: nothing here is needed on a desktop that is online through NetworkManager.
+systemctl mask NetworkManager-wait-online.service || true
+systemctl mask ModemManager.service || true
+for t in apt-daily.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer fwupd-refresh.timer; do
+    systemctl disable "$t" 2>/dev/null || true
+done

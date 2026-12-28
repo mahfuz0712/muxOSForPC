@@ -1,0 +1,4 @@
+# earlyoom: kill the biggest offender while the desktop is still responsive, instead of freezing in the kernel OOM path.
+# -m 4: act when free RAM < 4%   -s 10: and free swap < 10%   -r 60: memory report every 60 s
+# --prefer: heavy user applications go first   --avoid: never kill the session
+EARLYOOM_ARGS="-m 4 -s 10 -r 60 --prefer '(^|/)(firefox|firefox-esr|code|chrome|chromium|Web Content|WebExtensions)$' --avoid '(^|/)(wayfire|mux-shell|mux-session|greetd|cage|Xwayland|pipewire|wireplumber|systemd|dbus-daemon|NetworkManager)$'"

@@ -196,7 +196,9 @@ QtObject {
     property Window tintWin: Window {
         id: tw
         color: QuickSettings.nightLight ? Qt.rgba(1, 0.6, 0.24, 0.16) : "transparent"
+        // Mapped only while Night Light is on: an idle full-screen transparent buffer costs RAM for nothing.
         visible: false
-        Component.onCompleted: { MuxLayer.configure(tw, "tint"); visible = true; MuxLayer.setInteractive(tw, false) }
+        Component.onCompleted: { MuxLayer.configure(tw, "tint"); visible = Qt.binding(function () { return QuickSettings.nightLight }) }
+        onVisibleChanged: if (visible) MuxLayer.setInteractive(tw, false)
     }
 }

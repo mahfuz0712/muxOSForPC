@@ -1,0 +1,5 @@
+# zram-tools: compressed swap in RAM.
+ALGO=zstd
+# Up to 60% of RAM as zram device size (zstd usually compresses 2-3x, so it costs far less real memory).
+PERCENT=60
+PRIORITY=100

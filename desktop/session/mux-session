@@ -14,6 +14,10 @@ export XDG_CURRENT_DESKTOP=MUX
 export QT_QUICK_CONTROLS_STYLE=Basic
 export QSG_INFO=1          # log the GL renderer into session.log (to spot software rendering)
 
+# ---- memory: fewer glibc malloc arenas (lower RSS in every Qt app), and a CPU renderer for the shell on small machines ----
+export MALLOC_ARENA_MAX=2
+MEM_KB=$(sed -n 's/^MemTotal:[[:space:]]*\([0-9]*\) kB/\1/p' /proc/meminfo)
+
 if [ -z "$XDG_RUNTIME_DIR" ]; then
     XDG_RUNTIME_DIR="/run/user/$(id -u)"
     export XDG_RUNTIME_DIR
@@ -94,6 +98,17 @@ if [ "$COMP" = "wayfire" ] && command -v wayfire >/dev/null 2>&1; then
     # wlroots compositor + mux-shell (layer-shell clients); Qt apps talk Wayland, X11 via XWayland.
     unset QT_QPA_PLATFORM QT_QPA_EGLFS_KMS_CONFIG QT_QPA_EGLFS_INTEGRATION
     export QT_QPA_PLATFORM=wayland XDG_CURRENT_DESKTOP=MUX XDG_SESSION_TYPE=wayland
+    RENDER=auto
+    for w in $(cat /proc/cmdline 2>/dev/null); do
+        case "$w" in mux.render=*) RENDER="${w#mux.render=}" ;; esac
+    done
+    RC="${XDG_CONFIG_HOME:-$HOME/.config}/mux/mux.conf"
+    [ -f "$RC" ] && R2=$(sed -n '/^\[session\]/,/^\[/{s/^render=//p}' "$RC" | head -n1) && [ -n "$R2" ] && RENDER="$R2"
+    if [ "$RENDER" = software ] || { [ "$RENDER" = auto ] && [ "${MEM_KB:-0}" -lt 3500000 ]; }; then
+        # No GL context per window: saves tens of MB and avoids llvmpipe/driver trouble. The shell has no shader effects.
+        export QT_QUICK_BACKEND=software
+        echo "mux-session: shell renderer = software (MemTotal ${MEM_KB} kB, render=$RENDER)"
+    fi
     # Per-user wayfire.ini: system defaults + keyboard layout + Mouse & Touchpad settings.
     WCONF="${XDG_CONFIG_HOME:-$HOME/.config}/mux/wayfire.ini"
     mux-wayfire-conf || cp /usr/share/mux/wayfire.ini "$WCONF"
