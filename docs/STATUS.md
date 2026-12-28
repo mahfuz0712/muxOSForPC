@@ -81,9 +81,25 @@ Checked in QEMU (CI, boot-test with network): in the live session `sudo apt-get 
 `g++` compiles and runs a C++ program, `wget` downloads the VS Code `.deb` (263 MB) from code.visualstudio.com,
 `apt-get install ./code.deb` installs it and `code` opens a window on Wayland (run 49971493651; in run 49979448017 its window
 stayed blank during the screenshot window, so first-start speed under software rendering is unconfirmed).
-Task tabs (Wayfire IPC) show the running Firefox icon. The MUX lock screen shows as a full-screen overlay (Super+L / lock request);
-Quick Settings opens (Wi-Fi tile "Unavailable" because the VM has no Wi-Fi adapter, so the Wi-Fi list itself is untested).
-swaylock does not work (Wayfire's session-lock plugin is not enabled), so mux-shell has its own lock overlay (no idle lock yet;
-it is not a secure lock like ext-session-lock: a crash of mux-shell unlocks).
-**Not verified**: unlocking with the password, Wi-Fi list, touchpad tap/gestures, numpad, audio, VirtualBox, real hardware,
-installed-system boot into the Wayfire session, running a compiled program from the terminal app.
+Task tabs (Wayfire IPC) show the running Firefox icon. (Superseded by Round 6: the lock screen is now swaylock, see below.)
+
+## Round 6/7: lock, idle, input, audio, Wi-Fi, overlay input (ISO runs 50040619146, 50047216641, 51299776342; boot-test 51306307469)
+
+**Tested in QEMU (CI)**
+- Lock: swaylock + Wayfire `session-lock` plugin. Super+L locks (black, accent ring), wrong password shows "Wrong", `live` unlocks;
+  idle lock via swayidle (test timeout 20 s) locks and unlocks. Default idle timeout comes from `[lockscreen] timeout_minutes` (10).
+- Installed system (install-test, erase mode, run 50042726698): boots, greeter, wrong password rejected, right password starts
+  `wayfire`, `swayidle`, `mux-shell`. Alongside-Windows mode was not re-run with the final ISO.
+- Audio: PipeWire sink "Built-in Audio Analog Stereo" on the emulated HDA card; `speaker-test` ran. Real sound output not heard.
+- Numpad: kp_1..3 in an XWayland xterm gives `123`. `mux-wayfire-conf` writes tap_to_click/natural_scroll/cursor_speed/numlock.
+- Wi-Fi: with mac80211_hwsim + hostapd, `nmcli` lists "MUX-Test"; Quick Settings "Wi-Fi networks" row expands and shows MUX-Test.
+  Connecting through the UI (password entry) not tested.
+- Quick Settings: click outside closes; Meta+Space opens the launcher and Esc closes it. Esc inside Quick Settings did NOT close the
+  panel in the last run; fixed by a `Shortcut` (commit "Quick Settings: Escape via Shortcut..."), **not yet re-tested**.
+- MUX terminal: runs `/tmp/h` compiled with g++ ("hello from g++"); apt install works from it.
+
+**Built, never exercised**: Bluetooth list/connect in Quick Settings (no adapter in QEMU), desktop right-click menu, Night Light overlay,
+Super+T / Super+D bindings, live reload of wayfire.ini.
+
+**Needs the real laptop**: touchpad tap and 3-finger gestures, Bluetooth, real Wi-Fi connect, real audio, speed, USB boot,
+Windows dual boot, VirtualBox greeter. Not final until those pass.
