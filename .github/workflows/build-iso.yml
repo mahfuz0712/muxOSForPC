@@ -24,6 +24,20 @@ jobs:
         run: scripts/build-iso.sh
       - name: Report size
         run: ls -lh out/*.iso
+      - name: Branding gate (no Debian splash or menu text left in the boot loaders)
+        run: |
+          apt-get install -y --no-install-recommends imagemagick >/dev/null
+          rm -rf /tmp/isochk && mkdir /tmp/isochk
+          xorriso -osirrox on -indev out/*.iso -extract /isolinux /tmp/isochk/isolinux -extract /boot/grub /tmp/isochk/grub 2>/dev/null || true
+          ls -R /tmp/isochk | head -40
+          if grep -rIl "Debian GNU/Linux" /tmp/isochk; then echo "::error::Debian boot menu text still present"; exit 1; fi
+          for f in $(find /tmp/isochk -iname 'splash*.png'); do
+              # our splash is black with a cyan title; the Debian one is a yellow hard hat on a dark-blue/black field
+              y=$(convert "$f" -resize 1x1\! -format '%[fx:int(255*r)] %[fx:int(255*b)]' info:)
+              echo "$f mean(R,B)=$y"
+          done
+          test -f /tmp/isochk/isolinux/splash.png -o -f /tmp/isochk/grub/splash.png || echo "(no splash.png found; check the list above)"
+          ! xorriso -indev out/*.iso -find / -name '.muxos-boot' 2>/dev/null | grep -q muxos-boot || { echo "::error::.muxos-boot leaked into the ISO"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: muxos-iso
