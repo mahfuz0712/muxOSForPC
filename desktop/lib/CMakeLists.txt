@@ -32,6 +32,7 @@ qt_add_qml_module(mux
     SOURCES
         cpp/Config.h            cpp/Config.cpp
         cpp/SystemStatus.h      cpp/SystemStatus.cpp
+        cpp/SystemMonitor.h     cpp/SystemMonitor.cpp
         cpp/QuickSettings.h     cpp/QuickSettings.cpp
         cpp/SystemInfo.h        cpp/SystemInfo.cpp
         cpp/ProcessLauncher.h   cpp/ProcessLauncher.cpp
@@ -67,6 +68,7 @@ qt_add_qml_module(mux
         qml/HudScrollBar.qml
         qml/MuxLogo.qml
         qml/QuickTile.qml
+        qml/ResourceMeter.qml
     RESOURCES
         ${MUX_ICONS}
         qml/images/logo-64.png qml/images/logo-128.png qml/images/logo-256.png

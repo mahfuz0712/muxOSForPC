@@ -2,6 +2,7 @@
 
 #include <QAbstractListModel>
 #include <QList>
+#include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
 namespace Mux {
@@ -45,6 +46,9 @@ public:
 
     Q_INVOKABLE void reload();
     Q_INVOKABLE bool launch(int row);
+    /// Entry whose desktop id / executable / name matches `key` (a running window's app-id, or a pinned id).
+    Q_INVOKABLE QVariantMap entryFor(const QString &key) const;
+    Q_INVOKABLE bool launchById(const QString &desktopId);
 
     // exposed for unit tests
     static bool parseDesktopFile(const QString &path, DesktopEntry &out, const QString &locale = {});

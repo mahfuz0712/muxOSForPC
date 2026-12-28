@@ -165,7 +165,9 @@ QtObject {
 
         Dock {
             id: dockItem
+            shell: root.taskShell
             onLauncherToggled: root.launcherOpen = !root.launcherOpen
+            onShowDesktopRequested: { const m = root.taskShell.surfaces; for (let i = 0; i < m.count; ++i) m.setProperty(i, "minimized", true) }
         }
     }
 

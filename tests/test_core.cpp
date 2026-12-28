@@ -1,10 +1,12 @@
 // Unit tests for the pure-logic parts of the Mux library.
+#include <QGuiApplication>
 #include <QtTest>
 
 #include "DesktopEntryModel.h"
 #include "FileOps.h"
 #include "ProcessLauncher.h"
 #include "QuickSettings.h"
+#include "SystemMonitor.h"
 
 using namespace Mux;
 
@@ -82,5 +84,34 @@ private slots:
     }
 };
 
-QTEST_MAIN(CoreTest)
+
+class MonitorTest : public QObject
+{
+    Q_OBJECT
+private slots:
+    void cpuLine()
+    {
+        quint64 busy = 0, total = 0;
+        QVERIFY(Mux::SystemMonitor::parseCpuLine("cpu  100 0 50 800 50 0 0 0 0 0", busy, total));
+        QCOMPARE(total, quint64(1000));
+        QCOMPARE(busy, quint64(150));
+        QVERIFY(!Mux::SystemMonitor::parseCpuLine("cpu0 1 2 3", busy, total));
+    }
+    void meminfo()
+    {
+        int used = 0, tot = 0;
+        QVERIFY(Mux::SystemMonitor::parseMeminfo("MemTotal: 4096000 kB\nMemFree: 1 kB\nMemAvailable: 2048000 kB\n", used, tot));
+        QCOMPARE(tot, 4000);
+        QCOMPARE(used, 2000);
+    }
+};
+
+int main(int argc, char **argv)
+{
+    QGuiApplication app(argc, argv);
+    int rc = 0;
+    { CoreTest t; rc |= QTest::qExec(&t, argc, argv); }
+    { MonitorTest t; rc |= QTest::qExec(&t, argc, argv); }
+    return rc;
+}
 #include "test_core.moc"

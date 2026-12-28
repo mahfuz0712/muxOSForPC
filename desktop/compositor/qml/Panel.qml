@@ -15,7 +15,7 @@ Item {
 
     readonly property real lineY: 34
     readonly property real tabX: 108
-    readonly property real tabWidth: Math.max(96, tabs.implicitWidth + 36)
+    readonly property real tabWidth: Math.max(96, tabs.width + 36)
 
     Shape {
         anchors.fill: parent
@@ -57,11 +57,11 @@ Item {
     }
     HudSeparator { vertical: true; x: 64; y: 8; height: 22 }
 
-    TaskTabs {
+    // CPU / RAM usage (replaces the old running-window tabs; running windows live in the dock)
+    ResourceMeter {
         id: tabs
         x: panel.tabX + 18
-        y: 12
-        shell: panel.shell
+        y: 10
     }
 
     StatusCluster {

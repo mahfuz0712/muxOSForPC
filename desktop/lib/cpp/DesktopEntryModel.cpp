@@ -220,4 +220,57 @@ bool DesktopEntryModel::launch(int row)
     return ProcessLauncher::startDetached(parts.first(), parts.mid(1));
 }
 
+static QString stem(QString id)
+{
+    if (id.endsWith(QLatin1String(".desktop")))
+        id.chop(8);
+    return id.toLower();
+}
+
+static int entryIndex(const QList<DesktopEntry> &all, const QString &keyIn)
+{
+    const QString key = stem(keyIn.trimmed());
+    if (key.isEmpty())
+        return -1;
+    for (int i = 0; i < all.size(); ++i)
+        if (stem(all.at(i).id) == key)
+            return i;
+    for (int i = 0; i < all.size(); ++i) {
+        const QStringList parts = ProcessLauncher::splitExec(all.at(i).exec);
+        if (!parts.isEmpty() && QFileInfo(parts.first()).fileName().toLower() == key)
+            return i;
+    }
+    for (int i = 0; i < all.size(); ++i)
+        if (all.at(i).name.compare(key, Qt::CaseInsensitive) == 0)
+            return i;
+    for (int i = 0; i < all.size(); ++i)                       // reverse-DNS ids: org.gnome.Foo ↔ app-id "foo"
+        if (stem(all.at(i).id).endsWith(QLatin1Char('.') + key))
+            return i;
+    return -1;
+}
+
+QVariantMap DesktopEntryModel::entryFor(const QString &key) const
+{
+    const int i = entryIndex(m_all, key);
+    if (i < 0)
+        return {};
+    const DesktopEntry &e = m_all.at(i);
+    return {{QStringLiteral("desktopId"), e.id}, {QStringLiteral("name"), e.name}, {QStringLiteral("icon"), e.icon},
+            {QStringLiteral("exec"), e.exec}, {QStringLiteral("terminal"), e.terminal}};
+}
+
+bool DesktopEntryModel::launchById(const QString &desktopId)
+{
+    const int i = entryIndex(m_all, desktopId);
+    if (i < 0)
+        return false;
+    const DesktopEntry &e = m_all.at(i);
+    const QStringList parts = ProcessLauncher::splitExec(e.exec);
+    if (parts.isEmpty())
+        return false;
+    if (e.terminal)
+        return ProcessLauncher::startDetached(QStringLiteral("mux-terminal"), QStringList{QStringLiteral("-e")} + parts);
+    return ProcessLauncher::startDetached(parts.first(), parts.mid(1));
+}
+
 } // namespace Mux
