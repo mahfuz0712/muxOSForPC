@@ -1,0 +1,10 @@
+[Unit]
+Description=MUX battery power tuning
+After=sysinit.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/mux/mux-powertune
+
+[Install]
+WantedBy=multi-user.target

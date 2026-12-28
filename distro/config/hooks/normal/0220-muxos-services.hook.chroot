@@ -13,3 +13,6 @@ done
 for u in docker.service docker.socket containerd.service; do
     systemctl disable "$u" 2>/dev/null || true
 done
+
+systemctl enable mux-powertune.service || true
+systemctl enable thermald.service || true
