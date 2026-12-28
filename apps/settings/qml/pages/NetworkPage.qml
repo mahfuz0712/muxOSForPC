@@ -12,6 +12,9 @@ ColumnLayout {
     property string message: ""
     property string pendingSsid: ""
     property string selectedEth: ""
+    property string mode: "all"        // "wifi" | "ethernet" | "all" (set by the Settings sidebar entry)
+    readonly property bool showWifi: mode !== "ethernet"
+    readonly property bool showEth: mode !== "wifi"
 
     // nmcli -t escapes ':' and '\' with a backslash
     function splitT(line) {
@@ -60,10 +63,11 @@ ColumnLayout {
         page.pendingSsid = ""; pw.text = ""; page.refresh() } }
     Proc { id: ethcfg; onFinished: (code, out, err) => { page.message = code === 0 ? "Saved." : (err.trim() || "Could not save."); page.refresh() } }
 
-    Text { text: "Network"; color: Theme.accent; font.family: Theme.displayFont; font.pixelSize: Theme.fontLarge }
+    Text { text: mode === "wifi" ? "Wi-Fi" : (mode === "ethernet" ? "Ethernet" : "Network"); color: Theme.accent; font.family: Theme.displayFont; font.pixelSize: Theme.fontLarge }
 
     // ---------------- Wi-Fi ----------------
     SettingRow {
+        visible: page.showWifi
         title: "Wi-Fi"
         description: QuickSettings.wifiAvailable ? (QuickSettings.wifiEnabled ? (QuickSettings.wifiSsid !== "" ? "Connected to " + QuickSettings.wifiSsid : "Not connected") : "Off")
                                                  : "No Wi-Fi adapter found."
@@ -76,7 +80,7 @@ ColumnLayout {
     Timer { id: refreshTimer; interval: 2500; onTriggered: page.refresh() }
 
     Repeater {
-        model: QuickSettings.wifiEnabled ? page.aps : []
+        model: (page.showWifi && QuickSettings.wifiEnabled) ? page.aps : []
         delegate: Rectangle {
             required property var modelData
             Layout.fillWidth: true
@@ -102,20 +106,20 @@ ColumnLayout {
         }
     }
     RowLayout {
-        visible: page.pendingSsid !== ""
+        visible: page.showWifi && page.pendingSsid !== ""
         Layout.fillWidth: true
         HudTextField { id: pw; Layout.fillWidth: true; placeholderText: "Password for " + page.pendingSsid; echoMode: TextInput.Password; iconName: "lock"
             onAccepted: connectBtn.clicked() }
         HudButton { id: connectBtn; text: "Connect"; primary: true
             onClicked: { page.message = "Connecting…"; connect.run("nmcli", ["device", "wifi", "connect", page.pendingSsid, "password", pw.text]) } }
     }
-    HudButton { visible: QuickSettings.wifiAvailable && QuickSettings.wifiEnabled; text: "Scan again"; iconName: "refresh"; onClicked: page.refresh() }
+    HudButton { visible: page.showWifi && QuickSettings.wifiAvailable && QuickSettings.wifiEnabled; text: "Scan again"; iconName: "refresh"; onClicked: page.refresh() }
 
     // ---------------- Ethernet ----------------
-    Text { text: "Ethernet"; color: Theme.accent; font.family: Theme.displayFont; font.pixelSize: Theme.fontNormal + 2; Layout.topMargin: 12 }
-    Text { visible: page.eth.length === 0; text: "No Ethernet adapter found."; color: Theme.textDim; font.family: Theme.uiFont; font.pixelSize: Theme.fontNormal }
+    Text { visible: page.mode === "all"; text: "Ethernet"; color: Theme.accent; font.family: Theme.displayFont; font.pixelSize: Theme.fontNormal + 2; Layout.topMargin: 12 }
+    Text { visible: page.showEth && page.eth.length === 0; text: "No Ethernet adapter found."; color: Theme.textDim; font.family: Theme.uiFont; font.pixelSize: Theme.fontNormal }
     Repeater {
-        model: page.eth
+        model: page.showEth ? page.eth : []
         delegate: SettingRow {
             required property var modelData
             title: modelData.dev
@@ -126,10 +130,10 @@ ColumnLayout {
             }
         }
     }
-    Text { visible: page.eth.length > 0 && page.ethDetail !== ""; Layout.fillWidth: true; text: page.ethDetail; color: Theme.textDim; font.family: Theme.monoFont; font.pixelSize: Theme.fontSmall; wrapMode: Text.WrapAnywhere }
+    Text { visible: page.showEth && page.eth.length > 0 && page.ethDetail !== ""; Layout.fillWidth: true; text: page.ethDetail; color: Theme.textDim; font.family: Theme.monoFont; font.pixelSize: Theme.fontSmall; wrapMode: Text.WrapAnywhere }
 
     ColumnLayout {
-        visible: page.eth.length > 0
+        visible: page.showEth && page.eth.length > 0
         Layout.fillWidth: true
         spacing: 6
         property bool manual: false

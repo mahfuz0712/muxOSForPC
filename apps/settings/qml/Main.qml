@@ -17,11 +17,14 @@ Window {
     readonly property var pages: [
         { id: "appearance", name: "Appearance", icon: "palette", url: "pages/AppearancePage.qml" },
         { id: "display",    name: "Display",    icon: "display", url: "pages/DisplayPage.qml" },
-        { id: "network",    name: "Network",    icon: "wifi",    url: "pages/NetworkPage.qml" },
+        { id: "wifi",       name: "Wi-Fi",      icon: "wifi",    url: "pages/NetworkPage.qml", mode: "wifi" },
+        { id: "ethernet",   name: "Ethernet",   icon: "globe",   url: "pages/NetworkPage.qml", mode: "ethernet" },
         { id: "bluetooth",  name: "Bluetooth",  icon: "bluetooth", url: "pages/BluetoothPage.qml" },
         { id: "sound",      name: "Sound",      icon: "sound",   url: "pages/SoundPage.qml" },
         { id: "input",      name: "Mouse & Touchpad", icon: "keyboard", url: "pages/InputPage.qml" },
+        { id: "battery",    name: "Battery",    icon: "battery", url: "pages/BatteryPage.qml" },
         { id: "power",      name: "Power & Lock", icon: "power", url: "pages/PowerPage.qml" },
+        { id: "dock",       name: "Dock",       icon: "apps",    url: "pages/DockPage.qml" },
         { id: "devices",    name: "Devices & Drivers", icon: "wrench", url: "pages/DevicesPage.qml" },
         { id: "software",   name: "zApps Store",   icon: "store",   url: "pages/SoftwarePage.qml" },
         { id: "account",    name: "Account",    icon: "user",    url: "pages/AccountPage.qml" },
@@ -37,7 +40,7 @@ Window {
         const i = args.indexOf("--page")
         if (i >= 0 && i + 1 < args.length) {
             for (let k = 0; k < pages.length; ++k)
-                if (pages[k].id === args[i + 1]) current = k
+                if (pages[k].id === args[i + 1] || (args[i + 1] === "network" && pages[k].id === "wifi")) current = k
         }
     }
 
@@ -104,7 +107,10 @@ Window {
                     id: loader
                     width: parent.width
                     source: win.pages[win.current].url
-                    onLoaded: if (item && item.pickFileRequested) item.pickFileRequested.connect(win.pickFile)
+                    onLoaded: {
+                        if (item && item.pickFileRequested) item.pickFileRequested.connect(win.pickFile)
+                        if (item && item.mode !== undefined && win.pages[win.current].mode) item.mode = win.pages[win.current].mode
+                    }
                 }
             }
         }

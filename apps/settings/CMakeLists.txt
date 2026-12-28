@@ -8,6 +8,8 @@ mux_add_app(mux-settings
         qml/pages/AppearancePage.qml
         qml/pages/SoundPage.qml
         qml/pages/PowerPage.qml
+        qml/pages/BatteryPage.qml
+        qml/pages/DockPage.qml
         qml/pages/AboutPage.qml
         qml/pages/DisplayPage.qml
         qml/pages/NetworkPage.qml
