@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Camera
+Comment=Take photos with the webcam
+Exec=mux-camera
+Icon=camera-photo
+Terminal=false
+Type=Application
+Categories=AudioVideo;Video;Graphics;
+Keywords=camera;webcam;photo;

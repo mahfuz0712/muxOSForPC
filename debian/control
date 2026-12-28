@@ -10,6 +10,7 @@ Build-Depends: debhelper-compat (= 13),
  qt6-svg-plugins,
  qt6-declarative-dev,
  qt6-declarative-dev-tools,
+ qml6-module-qtmultimedia,
  qt6-wayland-dev,
  liblayershellqtinterface-dev,
  qt6-wayland-dev-tools,
@@ -43,7 +44,7 @@ Description: MUX desktop environment for muxOS
 Package: mux-apps
 Architecture: amd64
 Depends: ${shlibs:Depends}, ${misc:Depends}, mux-desktop (= ${binary:Version}),
- polkitd, pkexec, apt, dpkg, pciutils, usbutils
+ polkitd, pkexec, apt, dpkg, pciutils, usbutils, qml6-module-qtmultimedia
 Recommends: network-manager, bluez, power-profiles-daemon, fwupd
 Description: MUX core applications
  Files, Terminal, Notepad, Calculator and Settings written for the MUX desktop.

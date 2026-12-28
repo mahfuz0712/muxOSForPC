@@ -26,7 +26,7 @@ HudFrame {
         browser:  { icon: "globe",    tip: "Web Browser",  tokens: ["nexus", "browser", "chromium"] },
         store:    { icon: "store",    tip: "zApps Store",  tokens: ["zapps", "store"] },
         settings: { icon: "settings", tip: "Settings",     tokens: ["mux-settings", "settings"] },
-        camera:    { icon: "play",     tip: "Camera",       tokens: ["mux-camera", "camera"] }
+        camera:    { icon: "camera",   tip: "Camera",       tokens: ["mux-camera", "camera"] }
     })
     property var entries: []
 

@@ -3,10 +3,12 @@ usr/bin/mux-terminal
 usr/bin/mux-notepad
 usr/bin/mux-calculator
 usr/bin/mux-settings
+usr/bin/mux-camera
 usr/share/applications/mux-files.desktop
 usr/share/applications/mux-terminal.desktop
 usr/share/applications/mux-notepad.desktop
 usr/share/applications/mux-calculator.desktop
 usr/share/applications/mux-settings.desktop
+usr/share/applications/mux-camera.desktop
 usr/bin/mux-system-helper
 usr/share/polkit-1/actions/org.muxos.system-helper.policy

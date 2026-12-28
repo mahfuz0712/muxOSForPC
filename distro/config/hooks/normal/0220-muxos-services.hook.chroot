@@ -9,3 +9,7 @@ systemctl mask ModemManager.service || true
 for t in apt-daily.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer fwupd-refresh.timer; do
     systemctl disable "$t" 2>/dev/null || true
 done
+# Docker must not start at boot (RAM); developers start it when needed: sudo systemctl start docker
+for u in docker.service docker.socket containerd.service; do
+    systemctl disable "$u" 2>/dev/null || true
+done
