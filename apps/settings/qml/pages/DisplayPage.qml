@@ -20,16 +20,6 @@ ColumnLayout {
             Text { width: 44; text: QuickSettings.brightnessAvailable ? QuickSettings.brightness + "%" : "—"; color: Theme.accent; font.family: Theme.monoFont; font.pixelSize: Theme.fontNormal }
         }
     }
-    SettingRow {
-        title: "Night Light"
-        description: "Warms the screen colors in the evening (a color overlay on the whole desktop)."
-        HudSwitch { checked: QuickSettings.nightLight; onToggled: QuickSettings.nightLight = !checked }
-    }
-    SettingRow {
-        title: "Auto-rotate"
-        description: QuickSettings.autoRotateAvailable ? "An accelerometer was found, but rotating the screen is not implemented yet." : "Unavailable: no accelerometer found."
-        HudSwitch { enabled: false; checked: false }
-    }
     // ---- screen: resolution, refresh rate, scale (applied at the next sign-in) ---------------------
     property var modes: []
     Proc {

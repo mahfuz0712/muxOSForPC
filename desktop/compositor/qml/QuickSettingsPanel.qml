@@ -116,6 +116,9 @@ Item {
                         active: QuickSettings.wifiEnabled
                         available: QuickSettings.wifiAvailable
                         onClicked: QuickSettings.setWifiEnabled(!QuickSettings.wifiEnabled)
+                        hasChevron: QuickSettings.wifiAvailable
+                        chevronOpen: wifiList.expanded
+                        onChevronClicked: { const o = !wifiList.expanded; btList.expanded = false; if (o && !QuickSettings.wifiEnabled) QuickSettings.setWifiEnabled(true); wifiList.expanded = o }
                     }
                     QuickTile {
                         Layout.preferredWidth: parent.tileW
@@ -125,6 +128,9 @@ Item {
                         active: QuickSettings.bluetoothEnabled
                         available: QuickSettings.bluetoothAvailable
                         onClicked: QuickSettings.setBluetoothEnabled(!QuickSettings.bluetoothEnabled)
+                        hasChevron: QuickSettings.bluetoothAvailable
+                        chevronOpen: btList.expanded
+                        onChevronClicked: { const o = !btList.expanded; wifiList.expanded = false; if (o && !QuickSettings.bluetoothEnabled) QuickSettings.setBluetoothEnabled(true); btList.expanded = o }
                     }
                     QuickTile {
                         Layout.preferredWidth: parent.tileW
@@ -145,14 +151,6 @@ Item {
                     }
                     QuickTile {
                         Layout.preferredWidth: parent.tileW
-                        visible: QuickSettings.autoRotateAvailable   // only on devices with an accelerometer
-                        icon: "rotate"
-                        label: "Auto-Rotate"
-                        stateText: "Not supported yet"
-                        available: false
-                    }
-                    QuickTile {
-                        Layout.preferredWidth: parent.tileW
                         icon: "leaf"
                         label: "Battery Saver"
                         stateText: QuickSettings.powerSaver ? "On" : "Off"
@@ -160,22 +158,18 @@ Item {
                         available: QuickSettings.powerSaverAvailable
                         onClicked: QuickSettings.setPowerSaver(!QuickSettings.powerSaver)
                     }
-                    QuickTile {
-                        Layout.preferredWidth: parent.tileW
-                        icon: "sun"
-                        label: "Night Light"
-                        stateText: QuickSettings.nightLight ? "On" : "Off"
-                        active: QuickSettings.nightLight
-                        onClicked: QuickSettings.nightLight = !QuickSettings.nightLight
-                    }
                 }
                 WifiList {
+                    id: wifiList
                     Layout.fillWidth: true
-                    visible: QuickSettings.wifiAvailable && QuickSettings.wifiEnabled
+                    headerVisible: false
+                    visible: expanded && QuickSettings.wifiAvailable
                 }
                 BtList {
+                    id: btList
                     Layout.fillWidth: true
-                    visible: QuickSettings.bluetoothAvailable && QuickSettings.bluetoothEnabled
+                    headerVisible: false
+                    visible: expanded && QuickSettings.bluetoothAvailable
                 }
                 HudSeparator { Layout.fillWidth: true }
 
@@ -234,8 +228,7 @@ Item {
                 // ---- footer links ---------------------------------------------------------------
                 Repeater {
                     model: [
-                        { icon: "settings", text: "Settings", page: "appearance" },
-                        { icon: "info", text: "About MUXOS", page: "about" }
+                        { icon: "settings", text: "Settings", page: "appearance" }
                     ]
                     delegate: Item {
                         required property var modelData

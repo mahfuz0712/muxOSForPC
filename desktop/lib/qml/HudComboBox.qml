@@ -49,10 +49,29 @@ Item {
         onClicked: combo.open = !combo.open
     }
 
-    Rectangle {
+    // The list lives in the window's top-level item so rows below the combo box can never paint over it.
+    Item {
+        id: layer
         visible: combo.open
-        y: combo.height + 4
-        width: combo.width
+        parent: combo.Window.contentItem
+        anchors.fill: parent
+        z: 10000
+        property point pos: Qt.point(0, 0)
+        function place() {
+            if (!parent) return
+            const p = combo.mapToItem(parent, 0, combo.height + 4)
+            let y = p.y
+            const h = popup.height
+            if (y + h > parent.height - 4) y = Math.max(4, combo.mapToItem(parent, 0, 0).y - h - 4)   // flip upwards
+            pos = Qt.point(p.x, y)
+        }
+        Connections { target: combo; function onOpenChanged() { if (combo.open) layer.place() } }
+        MouseArea { anchors.fill: parent; onPressed: combo.open = false }   // click outside closes
+        Rectangle {
+            id: popup
+            x: layer.pos.x
+            y: layer.pos.y
+            width: combo.width
         height: Math.min(combo.model.length, combo.maxVisibleItems) * 38 + 2
         color: Theme.menuFill
         border.color: Theme.accent
@@ -91,5 +110,6 @@ Item {
                 }
             }
         }
+    }
     }
 }

@@ -7,6 +7,7 @@ ColumnLayout {
     id: root
     spacing: 4
     property bool expanded: false
+    property bool headerVisible: true   // false when a tile chevron drives `expanded`
     property var aps: []
     property var saved: ({})
     property string pendingSsid: ""
@@ -49,6 +50,7 @@ ColumnLayout {
 
     // header: tap to show / hide the list
     Rectangle {
+        visible: root.headerVisible
         Layout.fillWidth: true
         implicitHeight: 40
         color: hdr.containsMouse ? Theme.hoverFill : "transparent"

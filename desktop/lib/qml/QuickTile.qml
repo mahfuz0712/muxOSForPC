@@ -9,7 +9,10 @@ FocusScope {
     property string stateText
     property bool active: false
     property bool available: true      // false → dimmed, not clickable, shows "Unavailable"
+    property bool hasChevron: false     // right-hand dropdown toggle (Wi-Fi / Bluetooth lists)
+    property bool chevronOpen: false
     signal clicked()
+    signal chevronClicked()
 
     implicitWidth: 180
     implicitHeight: 64
@@ -41,7 +44,7 @@ FocusScope {
         anchors.left: ic.right
         anchors.leftMargin: 12
         anchors.right: parent.right
-        anchors.rightMargin: 8
+        anchors.rightMargin: tile.hasChevron ? 40 : 8
         anchors.verticalCenter: parent.verticalCenter
         Text {
             width: parent.width
@@ -72,4 +75,32 @@ FocusScope {
     Keys.onReturnPressed: if (available) clicked()
     Keys.onEnterPressed: if (available) clicked()
     Keys.onSpacePressed: if (available) clicked()
+
+    // chevron: its own hit area on the right edge of the tile
+    Item {
+        visible: tile.hasChevron
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: 38
+        Rectangle { width: 1; height: parent.height - 20; anchors.verticalCenter: parent.verticalCenter; color: Theme.accentDim }
+        HudIcon {
+            anchors.centerIn: parent
+            name: "chevron-down"
+            size: 20
+            rotation: tile.chevronOpen ? 180 : 0
+            Behavior on rotation { NumberAnimation { duration: 120 } }
+        }
+        Rectangle { anchors.fill: parent; color: cma.containsMouse ? Theme.hoverFill : "transparent" }
+        MouseArea {
+            id: cma
+            anchors.fill: parent
+            hoverEnabled: true
+            enabled: tile.available
+            cursorShape: Qt.PointingHandCursor
+            onClicked: { tile.forceActiveFocus(); tile.chevronClicked() }
+        }
+        Accessible.role: Accessible.Button
+        Accessible.name: tile.label + " list"
+    }
 }

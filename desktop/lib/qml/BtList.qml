@@ -8,6 +8,7 @@ ColumnLayout {
     id: root
     spacing: 4
     property bool expanded: false
+    property bool headerVisible: true   // false when a tile chevron drives `expanded`
     property var devices: []
     property var pairedSet: ({})
     property var connectedSet: ({})
@@ -46,6 +47,7 @@ ColumnLayout {
         root.refresh() } }
 
     Rectangle {
+        visible: root.headerVisible
         Layout.fillWidth: true
         implicitHeight: 40
         color: hdr.containsMouse ? Theme.hoverFill : "transparent"
