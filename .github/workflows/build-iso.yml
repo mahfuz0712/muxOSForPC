@@ -20,6 +20,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build .debs
         run: scripts/build-debs.sh
+      - name: SetupCompiler (.mmr installer, preinstalled)
+        run: |
+          # pinned commit of mahfuz0712/SetupCompiler (branch feature/complete-mmr-tools until it is merged)
+          git clone --quiet https://github.com/mahfuz0712/SetupCompiler /tmp/setupcompiler
+          git -C /tmp/setupcompiler checkout --quiet aeb8cf160c5e7b67c2e5a83f147ba452af8f158b
+          apt-get install -y --no-install-recommends dpkg-dev
+          /tmp/setupcompiler/packaging/build-deb.sh /tmp/sc-out
+          mkdir -p distro/config/packages.chroot
+          cp /tmp/sc-out/setupcompiler_*_all.deb distro/config/packages.chroot/
       - name: Nexus Browser (preinstall the latest release .deb if the repo has one, else keep Firefox)
         env:
           GH_TOKEN: ${{ github.token }}
