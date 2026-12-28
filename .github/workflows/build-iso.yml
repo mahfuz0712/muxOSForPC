@@ -20,6 +20,22 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build .debs
         run: scripts/build-debs.sh
+      - name: Nexus Browser (preinstall the latest release .deb if the repo has one, else keep Firefox)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apt-get install -y --no-install-recommends curl jq >/dev/null
+          url=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/mahfuz0712/nexusbrowser/releases/latest 2>/dev/null \
+                | jq -r '[.assets[]? | select(.name|test("amd64.*\\.deb$|\\.deb$"))][0].browser_download_url // empty') || true
+          if [ -n "$url" ]; then
+            mkdir -p distro/config/packages.chroot
+            curl -fsSL -o distro/config/packages.chroot/nexus-browser.deb "$url"
+            dpkg-deb -I distro/config/packages.chroot/nexus-browser.deb | head -8
+            sed -i '/^firefox-esr$/d' distro/config/package-lists/base.list.chroot
+            echo "NEXUS_BROWSER=preinstalled ($url)" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "NEXUS_BROWSER=no release .deb found, Firefox ESR stays" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Build ISO
         run: scripts/build-iso.sh
       - name: Report size

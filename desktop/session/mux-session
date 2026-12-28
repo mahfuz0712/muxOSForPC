@@ -104,6 +104,15 @@ if [ "$COMP" = "wayfire" ] && command -v wayfire >/dev/null 2>&1; then
     done
     RC="${XDG_CONFIG_HOME:-$HOME/.config}/mux/mux.conf"
     [ -f "$RC" ] && R2=$(sed -n '/^\[session\]/,/^\[/{s/^render=//p}' "$RC" | head -n1) && [ -n "$R2" ] && RENDER="$R2"
+    # Virtual machines (VirtualBox/VMware/QEMU without GPU passthrough): llvmpipe + software cursor, otherwise
+    # the desktop can come up as a black screen with only the pointer. Real GPUs keep the GL path (cheaper on battery).
+    VIRT=none
+    command -v systemd-detect-virt >/dev/null 2>&1 && VIRT=$(systemd-detect-virt --vm 2>/dev/null || echo none)
+    if [ "$VIRT" != none ]; then
+        export WLR_NO_HARDWARE_CURSORS=1 WLR_RENDERER_ALLOW_SOFTWARE=1
+        echo "mux-session: virtual machine detected ($VIRT): software cursor, software rendering allowed"
+        [ "$RENDER" = auto ] && RENDER=software
+    fi
     if [ "$RENDER" = software ] || { [ "$RENDER" = auto ] && [ "${MEM_KB:-0}" -lt 3500000 ]; }; then
         # No GL context per window: saves tens of MB and avoids llvmpipe/driver trouble. The shell has no shader effects.
         export QT_QUICK_BACKEND=software
