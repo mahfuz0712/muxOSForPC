@@ -6,6 +6,7 @@ echo "muxOS hook: GRUB files in ISO tree:"; find boot/grub -maxdepth 2 -type f 2
 # ---- replace every Debian bitmap splash (the hard-hat image carries "Debian GNU/Linux ... Built: ..." in its pixels) ----
 png_size() { od -An -tu1 -j16 -N8 "$1" 2>/dev/null | awk '{print $1*16777216+$2*65536+$3*256+$4, $5*16777216+$6*65536+$7*256+$8}'; }
 for f in $(find . -iname 'splash*.png' -o -iname 'background*.png' -o -iname 'bg*.png' 2>/dev/null | grep -v '^./.muxos-boot'); do
+    # shellcheck disable=SC2046
     set -- $(png_size "$f")
     [ -n "$1" ] || continue
     if [ "$1" -ge 1280 ]; then cp .muxos-boot/splash-1920x1080.png "$f"; else cp .muxos-boot/splash-640x480.png "$f"; fi
