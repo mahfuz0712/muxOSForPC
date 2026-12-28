@@ -5,7 +5,6 @@ import Mux
 Row {
     id: meter
     spacing: 14
-    implicitHeight: 24
 
     component Gauge: Item {
         id: g
