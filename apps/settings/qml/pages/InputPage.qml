@@ -20,18 +20,18 @@ ColumnLayout {
         title: "Natural scrolling"
         description: "Content follows your fingers."
         HudSwitch { checked: { page.rev; return page.get("naturalScroll", false) === true || page.get("naturalScroll", false) === "true" }
-                    onToggled: { page.set("naturalScroll", !checked); page.rev++ } }
+                    onToggled: { page.set("naturalScroll", checked); page.rev++ } }
     }
     SettingRow {
         title: "Tap to click"
         HudSwitch { checked: { page.rev; return page.get("tapToClick", true) === true || page.get("tapToClick", true) === "true" }
-                    onToggled: { page.set("tapToClick", !checked); page.rev++ } }
+                    onToggled: { page.set("tapToClick", checked); page.rev++ } }
     }
     SettingRow {
         title: "Left-handed mouse"
         description: "Swap the left and right buttons."
         HudSwitch { checked: { page.rev; return page.get("leftHanded", false) === true || page.get("leftHanded", false) === "true" }
-                    onToggled: { page.set("leftHanded", !checked); page.rev++ } }
+                    onToggled: { page.set("leftHanded", checked); page.rev++ } }
     }
     Text {
         Layout.fillWidth: true; wrapMode: Text.WordWrap

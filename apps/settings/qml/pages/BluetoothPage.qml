@@ -50,9 +50,11 @@ ColumnLayout {
         title: "Bluetooth"
         description: QuickSettings.bluetoothAvailable ? (QuickSettings.bluetoothEnabled ? "On" : "Off") : "No Bluetooth adapter found."
         HudSwitch {
+            id: btSw
             enabled: QuickSettings.bluetoothAvailable
             checked: QuickSettings.bluetoothEnabled
-            onToggled: { QuickSettings.setBluetoothEnabled(!checked); refreshTimer.restart() }
+            onToggled: { QuickSettings.setBluetoothEnabled(checked); refreshTimer.restart() }
+            Connections { target: QuickSettings; function onChanged() { btSw.checked = QuickSettings.bluetoothEnabled } }
         }
     }
     Timer { id: refreshTimer; interval: 1500; onTriggered: page.refresh() }

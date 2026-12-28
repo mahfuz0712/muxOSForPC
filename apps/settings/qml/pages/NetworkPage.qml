@@ -72,9 +72,11 @@ ColumnLayout {
         description: QuickSettings.wifiAvailable ? (QuickSettings.wifiEnabled ? (QuickSettings.wifiSsid !== "" ? "Connected to " + QuickSettings.wifiSsid : "Not connected") : "Off")
                                                  : "No Wi-Fi adapter found."
         HudSwitch {
+            id: wifiSw
             enabled: QuickSettings.wifiAvailable
             checked: QuickSettings.wifiEnabled
-            onToggled: { QuickSettings.setWifiEnabled(!checked); refreshTimer.restart() }
+            onToggled: { QuickSettings.setWifiEnabled(checked); refreshTimer.restart() }
+            Connections { target: QuickSettings; function onChanged() { wifiSw.checked = QuickSettings.wifiEnabled } }
         }
     }
     Timer { id: refreshTimer; interval: 2500; onTriggered: page.refresh() }
