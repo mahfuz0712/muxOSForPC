@@ -7,7 +7,7 @@ set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 set(MUX_ICONS
     qml/icons/accounts.svg   qml/icons/apps.svg       qml/icons/arrow-left.svg
     qml/icons/arrow-right.svg qml/icons/arrow-up.svg  qml/icons/battery.svg
-    qml/icons/battery-charging.svg qml/icons/bell.svg qml/icons/calculator.svg qml/icons/check.svg
+    qml/icons/battery-charging.svg qml/icons/bell.svg qml/icons/calculator.svg qml/icons/camera.svg qml/icons/check.svg
     qml/icons/chevron-down.svg qml/icons/chevron-right.svg qml/icons/close.svg
     qml/icons/code.svg       qml/icons/computer.svg   qml/icons/cube.svg
     qml/icons/display.svg    qml/icons/document.svg   qml/icons/file.svg
