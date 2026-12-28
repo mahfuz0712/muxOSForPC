@@ -19,6 +19,13 @@ Item {
         box.forceActiveFocus()
     }
 
+    // Escape closes regardless of which child currently holds the active focus
+    Shortcut {
+        sequence: "Escape"
+        enabled: root.visible
+        onActivated: root.closeRequested()
+    }
+
     // Click outside closes (the top panel itself stays clickable: this layer starts below it).
     MouseArea {
         x: 0
