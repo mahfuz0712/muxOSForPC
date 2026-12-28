@@ -77,6 +77,8 @@ public:
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void setWifiEnabled(bool on);
     Q_INVOKABLE void setBluetoothEnabled(bool on);
+    Q_INVOKABLE void setBluetoothVisible(bool on);
+    Q_INVOKABLE void setBluetoothScanning(bool on);
     Q_INVOKABLE void setAirplane(bool on);
     Q_INVOKABLE void setBrightness(int percent);
     Q_INVOKABLE void setPowerSaver(bool on);
@@ -105,6 +107,8 @@ private:
     QString m_ssid;
 
     QString m_btPath;            // /org/bluez/hciN
+    bool m_btVisible = false;
+    bool m_btDiscovering = false;
     bool m_btPowered = false;
 
     QString m_blName;

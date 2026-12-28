@@ -1,0 +1,29 @@
+#!/bin/sh
+# Collect a hardware / session report into ~/mux-diagnostics.txt so problems on real machines can be analysed.
+# Contains hardware, driver and log information. No passwords, no tokens, no browsing data.
+OUT="${1:-$HOME/mux-diagnostics.txt}"
+sec() { printf '\n===== %s =====\n' "$1"; }
+{
+echo "muxOS diagnostics $(date -Is)"
+sec "os-release";  cat /etc/os-release
+sec "kernel / cmdline"; uname -a; cat /proc/cmdline
+sec "cpu / memory"; lscpu | sed -n '1,25p'; free -m
+sec "dmi"; for f in sys_vendor product_name product_version bios_version; do printf '%s: ' $f; cat /sys/class/dmi/id/$f 2>/dev/null; done
+sec "gpu / pci"; lspci -nnk 2>/dev/null | grep -A3 -i -E 'vga|3d|display|audio|multimedia|network|ethernet|bluetooth'
+sec "usb"; lsusb 2>/dev/null
+sec "session renderer"; grep -a -i -E 'renderer|mux-session|QSG|wayfire' "${XDG_STATE_HOME:-$HOME/.local/state}/mux/session.log" 2>/dev/null | tail -30
+sec "env"; env | grep -E '^(QT_|WLR_|WAYLAND|XDG_(SESSION|CURRENT)|MALLOC|LIBGL|MESA)' | sort
+sec "wayfire outputs"; wlr-randr 2>/dev/null | head -40
+sec "audio: cards"; cat /proc/asound/cards; aplay -l 2>&1; arecord -l 2>&1
+sec "audio: pipewire"; wpctl status 2>&1 | head -60
+sec "audio: mixer (card 0)"; amixer -c 0 scontents 2>&1 | head -80
+sec "audio: init log"; tail -40 "${XDG_STATE_HOME:-$HOME/.local/state}/mux/audio-init.log" 2>/dev/null
+sec "audio / sof / firmware messages"; (journalctl -k -b --no-pager 2>/dev/null || sudo -n dmesg 2>/dev/null) | grep -i -E 'sof|snd_|hda|audio|alsa|firmware|iwlwifi|rtw|rtl|ath|mt79|btusb|bluetooth|i915|amdgpu|drm|taint|error|fail' | tail -120
+sec "bluetooth"; rfkill list 2>&1; bluetoothctl show 2>&1 | head -30; systemctl is-active bluetooth
+sec "network"; nmcli -t device 2>&1; nmcli radio 2>&1
+sec "battery / power"; upower -d 2>/dev/null | head -40; powerprofilesctl 2>&1 | head -8
+sec "input"; sed -n '/^\[input\]/,/^\[/p' "$HOME/.config/mux/wayfire.ini" 2>/dev/null; cat "$HOME/.config/mux/mux.conf" 2>/dev/null | grep -v -i -E 'token|password|secret'
+sec "failed services"; systemctl --failed --no-pager 2>&1 | head -20; systemctl --user --failed --no-pager 2>&1 | head -20
+sec "top memory"; ps -eo rss,pcpu,comm --sort=-rss | head -15
+} >"$OUT" 2>&1
+echo "$OUT"

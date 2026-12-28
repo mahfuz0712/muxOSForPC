@@ -14,7 +14,17 @@ ColumnLayout {
         if (!SystemInfo.hasProgram("bluetoothctl")) { message = "BlueZ (bluetoothctl) is not installed."; return }
         all.run("bluetoothctl", ["devices"])
     }
-    Component.onCompleted: { QuickSettings.refresh(); refresh() }
+    Component.onCompleted: { QuickSettings.refresh(); refresh(); applyDiscovery() }
+    Component.onDestruction: { QuickSettings.setBluetoothScanning(false); QuickSettings.setBluetoothVisible(false) }
+    // While this page is open and Bluetooth is on: scan for devices and be visible to other devices.
+    function applyDiscovery() {
+        const on = QuickSettings.bluetoothEnabled
+        QuickSettings.setBluetoothScanning(on)
+        QuickSettings.setBluetoothVisible(on)
+        scanning = on
+    }
+    Connections { target: QuickSettings; function onChanged() { if (QuickSettings.bluetoothEnabled !== page.scanning) page.applyDiscovery() } }
+    Timer { interval: 2500; repeat: true; running: QuickSettings.bluetoothEnabled; onTriggered: page.refresh() }
 
     property var pairedSet: ({})
     property var connectedSet: ({})
@@ -30,7 +40,6 @@ ColumnLayout {
     Proc { id: conn; onFinished: (c, out) => {
         const s = {}; for (const line of out.split("\n")) { const m = line.match(/^Device ([0-9A-F:]{17})/i); if (m) s[m[1]] = true }
         page.connectedSet = s } }
-    Proc { id: scan; onFinished: { page.scanning = false; page.refresh() } }
     Proc { id: act; onFinished: (code, out, err) => {
         const t = (out + err).trim().split("\n").pop()
         page.message = code === 0 && /successful|Connection successful|Pairing successful|removed/i.test(out) ? t : (t || "Failed")
@@ -48,11 +57,11 @@ ColumnLayout {
     }
     Timer { id: refreshTimer; interval: 1500; onTriggered: page.refresh() }
 
-    HudButton {
+    Text {
         visible: QuickSettings.bluetoothEnabled
-        text: page.scanning ? "Scanning…" : "Search for devices"
-        iconName: "search"
-        onClicked: { if (!page.scanning) { page.scanning = true; scan.run("bluetoothctl", ["--timeout", "10", "scan", "on"]) } }
+        Layout.fillWidth: true; wrapMode: Text.WordWrap
+        text: (page.scanning ? "Searching for devices… " : "") + "This computer is visible to other devices as \"" + SystemInfo.hostname + "\" while this page is open."
+        color: Theme.textDim; font.family: Theme.uiFont; font.pixelSize: Theme.fontSmall
     }
 
     Repeater {

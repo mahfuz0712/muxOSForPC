@@ -23,12 +23,15 @@ ColumnLayout {
         if (!SystemInfo.hasProgram("bluetoothctl")) { message = "BlueZ (bluetoothctl) is not installed."; return }
         all.run("bluetoothctl", ["devices"])
     }
-    function startScan() {
-        if (scanning) return
-        scanning = true
-        scan.run("bluetoothctl", ["--timeout", "8", "scan", "on"])
+    // Discovery runs inside this process (BlueZ D-Bus) for as long as the list is open; the laptop is visible to phones meanwhile.
+    onExpandedChanged: {
+        scanning = expanded
+        QuickSettings.setBluetoothScanning(expanded)
+        QuickSettings.setBluetoothVisible(expanded)
+        if (expanded) refresh()
     }
-    onExpandedChanged: if (expanded) { refresh(); startScan() }
+    Component.onDestruction: { QuickSettings.setBluetoothScanning(false); QuickSettings.setBluetoothVisible(false) }
+    Timer { interval: 2500; repeat: true; running: root.expanded; onTriggered: root.refresh() }
 
     Proc { id: all; onFinished: (c, out) => {
         const l = []
@@ -37,7 +40,6 @@ ColumnLayout {
         paired.run("bluetoothctl", ["devices", "Paired"]) } }
     Proc { id: paired; onFinished: (c, out) => { root.pairedSet = root.parse(out); conn.run("bluetoothctl", ["devices", "Connected"]) } }
     Proc { id: conn; onFinished: (c, out) => { root.connectedSet = root.parse(out) } }
-    Proc { id: scan; onFinished: { root.scanning = false; root.refresh() } }
     Proc { id: act; onFinished: (code, out, err) => {
         const t = (out + err).trim().split("\n").pop()
         root.message = code === 0 ? "Done." : (t || "Failed")

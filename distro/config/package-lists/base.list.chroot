@@ -49,3 +49,13 @@ xwayland
 xterm
 grim
 liblayershellqtinterface6
+bluez-tools
+libspa-0.2-bluetooth
+pipewire-alsa
+rfkill
+rtkit
+wlr-randr
+xdg-desktop-portal
+xdg-desktop-portal-gtk
+thermald
+wget

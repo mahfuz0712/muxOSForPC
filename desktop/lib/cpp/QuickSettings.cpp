@@ -5,7 +5,9 @@
 #include <QDBusInterface>
 #include <QDBusReply>
 #include <QDBusVariant>
+#include <QDBusMessage>
 #include <QDir>
+#include <QProcess>
 #include <QFile>
 
 namespace Mux {
@@ -174,10 +176,56 @@ void QuickSettings::setBluetoothEnabled(bool on)
 {
     if (!bluetoothAvailable())
         return;
-    if (setProp(kBluez, m_btPath, QStringLiteral("org.bluez.Adapter1"), QStringLiteral("Powered"), on))
+    const QString iface = QStringLiteral("org.bluez.Adapter1");
+    if (on) {
+        // A soft-blocked radio (rfkill) makes BlueZ refuse "Powered = true" with org.bluez.Error.Blocked. Lift the block first.
+        QProcess::execute(QStringLiteral("rfkill"), {QStringLiteral("unblock"), QStringLiteral("bluetooth")});
+    }
+    bool ok = setProp(kBluez, m_btPath, iface, QStringLiteral("Powered"), on);
+    if (!ok && on) {
+        QProcess::execute(QStringLiteral("bluetoothctl"), {QStringLiteral("power"), QStringLiteral("on")});
+        ok = getProp(kBluez, m_btPath, iface, QStringLiteral("Powered")).toBool();
+    }
+    if (ok)
         m_btPowered = on;
+    if (on && ok) {
+        setProp(kBluez, m_btPath, iface, QStringLiteral("Pairable"), true);
+    } else if (!on) {
+        m_btVisible = false;
+        m_btDiscovering = false;
+    }
     scheduleRefresh();
     emit changed();
+}
+
+// Visible to other devices (phones, laptops) so they can find and pair with this computer. Only while a Bluetooth screen is open.
+void QuickSettings::setBluetoothVisible(bool on)
+{
+    if (!bluetoothAvailable() || !m_btPowered)
+        return;
+    const QString iface = QStringLiteral("org.bluez.Adapter1");
+    if (on) {
+        setProp(kBluez, m_btPath, iface, QStringLiteral("Pairable"), true);
+        setProp(kBluez, m_btPath, iface, QStringLiteral("DiscoverableTimeout"), QVariant::fromValue<uint>(0));
+    }
+    setProp(kBluez, m_btPath, iface, QStringLiteral("Discoverable"), on);
+    m_btVisible = on;
+}
+
+// Scan for nearby devices while a list is on screen. BlueZ ties discovery to this process, so it ends if we exit.
+void QuickSettings::setBluetoothScanning(bool on)
+{
+    if (!bluetoothAvailable() || !m_btPowered)
+        return;
+    if (on == m_btDiscovering)
+        return;
+    QDBusInterface adapter(kBluez, m_btPath, QStringLiteral("org.bluez.Adapter1"), sysbus());
+    if (!adapter.isValid())
+        return;
+    adapter.setTimeout(3000);
+    const QDBusMessage r = adapter.call(on ? QStringLiteral("StartDiscovery") : QStringLiteral("StopDiscovery"));
+    if (r.type() != QDBusMessage::ErrorMessage)
+        m_btDiscovering = on;
 }
 
 // ---- Airplane mode ---------------------------------------------------------------------------

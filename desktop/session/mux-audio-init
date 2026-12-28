@@ -1,0 +1,44 @@
+#!/bin/sh
+# Make sure sound works out of the box. Many laptops leave the hardware mixer muted (Master, Speaker, Headphone,
+# Capture, Mic switches off, microphone boost at zero) until something unmutes them. Runs once per login, quietly.
+LOG="${XDG_STATE_HOME:-$HOME/.local/state}/mux/audio-init.log"
+mkdir -p "$(dirname "$LOG")"
+exec >>"$LOG" 2>&1
+echo "== $(date) mux-audio-init"
+
+# wait (max ~20 s) for PipeWire/WirePlumber to be up
+i=0
+while [ $i -lt 40 ]; do
+    wpctl status >/dev/null 2>&1 && break
+    i=$((i+1)); sleep 0.5
+done
+
+# 1. hardware mixer: unmute and raise every playback/capture control that exists on each ALSA card
+for card in $(sed -n 's/^ *\([0-9][0-9]*\) \[.*/\1/p' /proc/asound/cards 2>/dev/null); do
+    echo "card $card: $(sed -n "s/^ *$card \[\([^]]*\)\].*/\1/p" /proc/asound/cards)"
+    amixer -c "$card" scontrols 2>/dev/null | sed -n "s/^Simple mixer control '\([^']*\)',\([0-9]*\)/\1|\2/p" | while IFS='|' read -r name idx; do
+        case "$name" in
+            Master|Speaker|Headphone|Headset|PCM|Front|Line\ Out|Bass\ Speaker|Digital|Master\ Mono)
+                amixer -c "$card" -q sset "$name,$idx" 85% unmute ;;
+            Capture|Mic|Internal\ Mic|Headset\ Mic|Headphone\ Mic|Digital\ Capture|Line)
+                amixer -c "$card" -q sset "$name,$idx" 80% cap unmute ;;
+            Mic\ Boost|Internal\ Mic\ Boost|Headset\ Mic\ Boost|Headphone\ Mic\ Boost)
+                amixer -c "$card" -q sset "$name,$idx" 1 ;;
+            Auto-Mute\ Mode)
+                amixer -c "$card" -q sset "$name,$idx" Enabled ;;
+        esac
+    done
+done
+
+# 2. PipeWire level: default output/input not muted, sane volume (only if currently muted or at zero)
+vol_of() { wpctl get-volume "$1" 2>/dev/null; }
+for t in @DEFAULT_AUDIO_SINK@ @DEFAULT_AUDIO_SOURCE@; do
+    out=$(vol_of "$t")
+    case "$out" in *MUTED*) wpctl set-mute "$t" 0 ;; esac
+    v=$(echo "$out" | awk '{print $2}')
+    if [ -n "$v" ] && [ "$(echo "$v" | awk '{print ($1 < 0.05)}')" = 1 ]; then
+        [ "$t" = @DEFAULT_AUDIO_SINK@ ] && wpctl set-volume "$t" 0.6 || wpctl set-volume "$t" 0.8
+    fi
+done
+wpctl status 2>&1 | sed -n '1,40p'
+echo "== done"

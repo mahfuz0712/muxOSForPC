@@ -32,3 +32,14 @@ fi
 # write in place (same inode) so Wayfire's file watch keeps working
 cat "$TMP" > "$OUT"
 rm -f "$TMP"
+
+# Apply the input options to the running compositor right away (the file watch alone proved unreliable).
+if [ -n "$WAYFIRE_SOCKET" ] && command -v mux-wf-ipc >/dev/null 2>&1; then
+    OPTS=""
+    for k in tap_to_click natural_scroll left_handed_mode mouse_cursor_speed touchpad_cursor_speed xkb_layout xkb_variant; do
+        v=$(sed -n "s/^$k = //p" "$OUT" | head -n1)
+        [ -n "$v" ] && OPTS="$OPTS\"input/$k\":\"$v\","
+    done
+    [ -n "$OPTS" ] && mux-wf-ipc wayfire/set-config-options "{${OPTS%,}}" >/dev/null 2>&1
+fi
+exit 0
