@@ -157,14 +157,18 @@ QtObject {
     // ---- dock ----
     property Window dockWin: Window {
         id: dw
-        width: dockItem.width
-        height: dockItem.height
+        // Fixed-size layer surface; the dock inside grows and shrinks as apps start and stop. (A surface that is
+        // resized after it is mapped was not honoured by the compositor: the dock came up empty.)
+        width: Math.min(1200, Screen.width > 0 ? Screen.width : 1200)
+        height: 82
         color: "transparent"
         visible: false
         Component.onCompleted: { MuxLayer.configure(dw, "dock", 82); visible = true }
 
         Dock {
             id: dockItem
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
             shell: root.taskShell
             onLauncherToggled: root.launcherOpen = !root.launcherOpen
             onShowDesktopRequested: { const m = root.taskShell.surfaces; for (let i = 0; i < m.count; ++i) m.setProperty(i, "minimized", true) }
