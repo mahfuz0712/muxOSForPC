@@ -103,3 +103,28 @@ Super+T / Super+D bindings, live reload of wayfire.ini.
 
 **Needs the real laptop**: touchpad tap and 3-finger gestures, Bluetooth, real Wi-Fi connect, real audio, speed, USB boot,
 Windows dual boot, VirtualBox greeter. Not final until those pass.
+
+## Round 8: real-laptop feedback (TECNO laptop, ISO written with Rufus)
+
+Source of truth for this round: the user booted a previous ISO on real hardware and reported ~21 problems. Everything below says what
+exists in the repo, what CI compiled, what ran in QEMU, and what is **not** verified. Nothing in this round has been tested on real hardware by me.
+
+| Problem reported | What was done | Verified |
+|---|---|---|
+| Debian splash at boot | muxOS splash bitmaps replace Debian's in the ISO tree; a CI gate fails the build if "Debian GNU/Linux" is in the boot menu text | CI gate passes (text only); the splash image itself was not looked at on a screen |
+| Natural scroll / tap-to-click not saved, Wi-Fi and Bluetooth switches in Settings did nothing | **Root cause found:** `HudSwitch.toggled()` already carries the new value, the handlers used `!checked` and wrote the opposite state. Fixed in Input, Wi-Fi, Bluetooth pages; the live apply now also goes through Wayfire IPC | compiled (CI); **behaviour not tested in a session; the Wayfire IPC method name is unconfirmed (failures are ignored)** |
+| Bluetooth off / not visible | rfkill unblock, power on, discoverable, scan through BlueZ D-Bus while the list is open, `bt-agent`, `main.conf`, `libspa-0.2-bluetooth` | **not testable in QEMU; needs real hardware** |
+| No speaker/mic sound | `mux-audio-init` unmutes ALSA/WirePlumber at login, `pipewire-alsa`, `sof` firmware kept, `mux-diag` writes `~/mux-diagnostics.txt` | **cannot be tested in QEMU; root cause unknown until the user sends diagnostics** |
+| Quick Settings: Wi-Fi/Bluetooth chevrons, no Night Light, no About | done | compiled + QML smoke (CI); visual check in the new boot-test screenshots |
+| Windows-style open animation, no jelly | `wobbly` removed, fade open/close 150 ms | not seen on screen |
+| Super opens the launcher; GNOME-style fullscreen launcher | `<super>` binding + fullscreen grid with search | modifier-only binding **untested** |
+| Dock: minimized/running apps, pin/unpin; CPU/RAM graph in the panel | done; Settings > Dock page | compiled; runtime not yet seen |
+| Camera app | Qt Multimedia app `mux-camera` | compiled; no camera in QEMU so only the "No camera" state can be seen |
+| GTK windows white | `mux-gtk-theme` writes dark gtk-3/4 CSS at login; VS Code/Chromium Wayland flags; portals default to gtk | **not verified** |
+| Settings: Display dropdown overlap, Wi-Fi/Ethernet entries, Battery, no Night Light/auto-rotate | done | compiled + QML smoke |
+| Multiple monitors | **not done** (needs `wlr-randr` UI + persistence) | - |
+| Slow, hot, battery drain | VM-aware renderer, battery tuning service, RAM tuning (earlier round), thermald | **no real-hardware measurement** |
+| VirtualBox: only a cursor | software cursor + software rendering when `systemd-detect-virt` reports a VM | **not tested in VirtualBox** |
+| ISO only 1.2 GB | developer toolchain (gcc, cmake, clang, jdk, node, go, rust, python, docker.io ...), LibreOffice, VLC, GIMP ... in the package list: ~3.1 GiB ISO | size measured in CI |
+| Remove Firefox, preinstall nexus Browser | nexusBrowser is a Chromium source build that has no release and its last CI run died with "no space left on device" on a free runner. The ISO build now installs the latest nexusbrowser release `.deb` and drops Firefox **if one exists**; today Firefox stays | no .deb exists |
+| SetupCompiler | completed (see its repo, branch `feature/complete-mmr-tools`): `mmr` CLI, wizard, installed-apps tab, verified .mmr v2, legacy read; preinstalled in the ISO | 12 tests + real .deb install in CI; the GUI was only constructed offscreen |
