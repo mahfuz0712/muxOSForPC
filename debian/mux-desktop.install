@@ -6,6 +6,7 @@ usr/bin/mux-idle
 usr/bin/mux-lock
 usr/bin/mux-wf-ipc
 usr/bin/mux-audio-init
+usr/bin/mux-apply-display
 usr/bin/mux-diag
 usr/bin/mux-gtk-theme
 usr/bin/mux-wayfire-conf

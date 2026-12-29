@@ -1,0 +1,11 @@
+#!/bin/sh
+# Re-apply the monitor layout saved by Settings > Display ([display] randr= in mux.conf) after the compositor is up.
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/mux/mux.conf"
+[ -f "$CONF" ] || exit 0
+command -v wlr-randr >/dev/null 2>&1 || exit 0
+ARGS=$(sed -n '/^\[display\]/,/^\[/{s/^randr=//p}' "$CONF" | head -n1 | sed 's/^"//; s/"$//')
+[ -n "$ARGS" ] || exit 0
+sleep 1
+# shellcheck disable=SC2086
+wlr-randr $ARGS >/dev/null 2>&1 || true
+exit 0
